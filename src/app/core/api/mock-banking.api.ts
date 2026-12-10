@@ -16,12 +16,12 @@ import {
 } from '../models/banking.models';
 import { delay } from '../services/auth.service';
 import { StorageService } from '../services/storage.service';
-import { BankingApi, MoneyMovement } from './banking.api';
+import { BankingApi, BankingError, MoneyMovement } from './banking.api';
+
+export { BankingError };
 
 const KEY = 'bank';
 const SEED_VERSION = 3;
-
-export class BankingError extends Error {}
 
 /** LocalStorage-backed implementation of the banking API with realistic latency. */
 @Injectable()

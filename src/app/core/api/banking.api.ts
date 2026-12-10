@@ -13,6 +13,9 @@ import {
   UserProfile,
 } from '../models/banking.models';
 
+/** A failure whose message is safe to show the user as-is (e.g. "Insufficient balance"). */
+export class BankingError extends Error {}
+
 export interface MoneyMovement {
   transaction: Transaction;
   account: Account;
@@ -21,10 +24,9 @@ export interface MoneyMovement {
 /**
  * Contract between the UI and the banking backend.
  *
- * Today it is implemented by {@link MockBankingApi} (LocalStorage).
- * For the Spring Boot backend, add an `HttpBankingApi` that maps each method
- * to a REST endpoint (e.g. `transfer` → POST /api/v1/transfers) and change the
- * provider in `app.config.ts`. No component needs to change.
+ * Two implementations: {@link MockBankingApi} (LocalStorage demo, the default) and
+ * {@link HttpBankingApi} (Spring Boot REST, e.g. `transfer` → POST /api/v1/transfers).
+ * `API_CONFIG.mode` in api.config.ts picks one. No component needs to change.
  */
 export abstract class BankingApi {
   abstract getSnapshot(): Promise<BankSnapshot>;

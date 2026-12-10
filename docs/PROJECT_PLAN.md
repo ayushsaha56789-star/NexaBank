@@ -182,7 +182,7 @@ Each page clears the link from the address bar once it has acted on it.
 
 **Saved in the browser only:** blocked-card status (`nexa:cards:blocked`) and the auto-save rules (`savings-rules`). With a real backend, both should become API fields.
 
-### Phase 8 — Analytics & Nexa AI ⏳
+### Phase 8 — Analytics & Nexa AI ✅
 - **Analytics:** period switch; income vs expense bars; category donut; this month's spending pace against last month; top merchants; editable budgets per category with progress; written insights.
 - **Nexa AI assistant:**
   - chat interface with suggestion chips and a typing indicator
@@ -191,7 +191,23 @@ Each page clears the link from the address bar once it has acted on it.
 
 **Done when:** charts respond to period changes and the assistant answers at least 10 question types.
 
-### Phase 9 — Onboarding, Help Center & Settings ⏳
+**Deep links:**
+
+| Page | Link | What it does |
+|---|---|---|
+| Analytics | `?period=` | Selects a period: `this`, `last`, `3m` or `6m` |
+| Analytics | `?category=<id>` | Focuses that category |
+| Analytics | `?budget=<category>` | Opens that category's budget editor |
+| Analytics | `?budget=new` | Opens the editor for a new budget |
+| Nexa AI | `?q=<question>` | Asks that question straight away |
+| Accounts (new) | `?q=<search>` | Shows the transaction list filtered by that search |
+| Accounts (new) | `?category=<id>` | Shows the transaction list filtered by that category |
+
+**Nexa AI:** a rule-based assistant in `features/assistant/nexa-engine.ts` that answers 28 kinds of question from the app's data. It runs in the browser and calls no AI service; with a backend, an LLM API could replace the engine.
+
+**Fonts:** Inter and Manrope are now bundled with the app (`@fontsource-variable`), so the site makes no requests to Google Fonts or any other outside server.
+
+### Phase 9 — Onboarding, Help Center & Settings ✅
 - **First-time onboarding:** welcome flow (intro → theme → language → offer the tour), a spotlight product tour with 7 steps that resumes if interrupted, and an auto-completing getting-started checklist.
 - **Help Center:**
   - searchable FAQs by category
@@ -203,6 +219,21 @@ Each page clears the link from the address bar once it has acted on it.
 
 **Done when:** a brand-new user is guided from login to their first transfer without outside help.
 
+**Deep links:**
+
+| Page | Link | What it does |
+|---|---|---|
+| Help Center | `?article=<id>` | Opens that article (old ids such as `fixed-deposits` still work) |
+| Help Center | `?guide=<id>` | Opens a step-by-step guide |
+| Help Center | `?q=<search>` | Searches the FAQs |
+| Help Center | `?topic=<id>` | Filters FAQs by topic |
+| Help Center | `?ticket=1&ref=<txn ref>` | Opens the support-ticket form, with the reference filled in |
+| Settings | `?section=` | Opens `profile`, `appearance`, `language`, `notifications`, `security`, `privacy` or `data` |
+
+**Help Center:** 15 FAQs across 6 topics, 8 guides, contact options, support tickets (saved in the browser under `nexa:help-tickets`), a report-fraud card with "Freeze my cards", and "Was this helpful?" votes.
+
+**Settings:** profile editing with validation; theme, compact sidebar and language; notification switches, which now control which alerts appear; MPIN change, which cards, transfers and UPI then use; 2FA, biometric and signed-in devices; privacy mode and "Download my data"; tour, checklist and demo-data reset. Security and notification choices are kept in the browser (`settings:security`, `settings:notifications`) until the backend exists.
+
 ### Phase 10 — Quality, responsiveness & polish ⏳
 - Screenshot check of every page in light and dark at 1440, 1024, 768 and 390 px.
 - Click-through check of every major button and interaction.
@@ -212,7 +243,7 @@ Each page clears the link from the address bar once it has acted on it.
 **Done when:** a clean `ng build`, no console errors, and every page checked visually.
 
 ### Phase 11 — Backend integration (future) ⏳
-See section 6.
+**Frontend side ready:** `HttpBankingApi`, `API_CONFIG` (mock/http switch), and a JWT `authInterceptor` are written and compile. The app still runs on the mock by default. Remaining work is the Spring Boot service itself and wiring `AuthService` to `/auth/*`. See section 6.
 
 ---
 
@@ -240,9 +271,11 @@ See section 6.
 ## 6. Backend integration plan (Spring Boot + MySQL)
 
 ### 6.1 Swap-in strategy
-1. Create `HttpBankingApi extends BankingApi`, using `HttpClient`.
-2. In `app.config.ts`, replace `{ provide: BankingApi, useClass: MockBankingApi }` with `HttpBankingApi`.
-3. Replace the mock `AuthService` calls with `/api/v1/auth/*` and add a JWT interceptor.
+1. ✅ `core/api/http-banking.api.ts`: `HttpBankingApi extends BankingApi`, one method per endpoint below. A 4xx body `{ "message": "…" }` is shown to the user as-is; network and 5xx errors get a friendly message.
+2. ✅ `core/api/api.config.ts`: set `DEFAULT_API_CONFIG.mode` to `'http'` (and `baseUrl`) to switch. `app.config.ts` picks the implementation; no component changes.
+3. ✅ `core/api/auth.interceptor.ts`: adds `Authorization: Bearer <token>` (StorageService key `token`) to API calls; a 401 clears the session and opens `/login?expired=1`.
+4. ⏳ Replace the mock `AuthService` calls with `/api/v1/auth/*`, store the JWT under `token`, and verify the MPIN on the server (today `AuthService.checkPin` checks it in the browser).
+5. ⏳ For local development, add an Angular proxy (`proxy.conf.json`) from `/api/v1` to the Spring Boot port.
 
 ### 6.2 REST endpoints (proposed)
 | Method | Endpoint | Maps to |
@@ -252,6 +285,7 @@ See section 6.
 | GET | `/api/v1/me/snapshot` | `getSnapshot` |
 | GET | `/api/v1/accounts/{id}/transactions?from&to&page` | transaction list |
 | POST | `/api/v1/transfers` | `transfer` |
+| POST | `/api/v1/accounts/{id}/add-money` | `addMoney` |
 | POST | `/api/v1/payees` / PUT `/{id}` | `savePayee` |
 | POST | `/api/v1/bills/{billerId}/pay` | `payBill` |
 | POST/PUT | `/api/v1/billers` | `saveBiller` |
@@ -259,7 +293,8 @@ See section 6.
 | CRUD | `/api/v1/goals`, POST `/goals/{id}/fund` | goals |
 | POST | `/api/v1/deposits` | `openFixedDeposit` |
 | PUT | `/api/v1/me/profile`, `/me/budgets` | profile, budgets |
-| GET/PATCH | `/api/v1/notifications` | notifications |
+| POST | `/api/v1/notifications` | `addNotification` |
+| PATCH | `/api/v1/notifications/read` `{ ids }` | `markNotificationsRead` |
 
 ### 6.3 MySQL tables (proposed)
 `users`, `accounts`, `transactions`, `payees`, `cards`, `card_controls`, `billers`, `bill_payments`, `savings_goals`, `fixed_deposits`, `notifications`, `budgets`, `user_preferences` (theme, language, onboarding state), `audit_log`.
