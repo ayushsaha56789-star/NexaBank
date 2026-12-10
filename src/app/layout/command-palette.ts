@@ -66,7 +66,7 @@ export class CommandPalette {
     { id: 'a-bills', group: 'Quick actions', label: this.i18n.t('action.bills'), sub: `${this.store.dueBills().length} bills due soon`, icon: 'receipt', keywords: 'electricity mobile recharge broadband', run: () => this.go('/app/bills') },
     { id: 'a-add', group: 'Quick actions', label: this.i18n.t('action.addMoney'), sub: 'Top up from another bank', icon: 'plus', keywords: 'deposit topup load', run: () => this.go('/app/accounts', { add: '1' }) },
     { id: 'a-fd', group: 'Quick actions', label: 'Open a fixed deposit', sub: 'Up to 7.4% p.a.', icon: 'vault', keywords: 'fd invest deposit', run: () => this.go('/app/savings', { fd: '1' }) },
-    { id: 'a-freeze', group: 'Quick actions', label: 'Freeze a card', sub: 'Instantly block card payments', icon: 'snowflake', keywords: 'lost stolen block card', run: () => this.go('/app/cards') },
+    { id: 'a-freeze', group: 'Quick actions', label: 'Freeze a card', sub: 'Instantly block card payments', icon: 'snowflake', keywords: 'lost stolen block card', run: () => this.go('/app/cards', { freeze: '1' }) },
     { id: 'a-ai', group: 'Quick actions', label: 'Ask Nexa AI', sub: 'Questions about your money', icon: 'sparkles', keywords: 'assistant chat ai help', run: () => this.go('/app/assistant') },
     {
       id: 'a-theme', group: 'Preferences', label: this.theme.isDark() ? 'Switch to light mode' : 'Switch to dark mode', icon: this.theme.isDark() ? 'sun' : 'moon', keywords: 'theme dark light appearance',

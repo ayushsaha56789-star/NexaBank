@@ -1,0 +1,696 @@
+<div class="page settings">
+  <header class="page-head">
+    <div>
+      <h1 class="page-title">Settings</h1>
+      <p class="page-sub">Manage your profile, security and how NexaBank looks and talks to you.</p>
+    </div>
+  </header>
+
+  <div class="set-layout">
+    <!-- Section nav: sidebar on desktop, scrolling chips on mobile -->
+    <nav class="set-nav card" aria-label="Settings sections">
+      @if (profile(); as p) {
+        <div class="nav-me">
+          <nx-avatar [name]="p.firstName + ' ' + p.lastName" [size]="44" />
+          <div class="grow">
+            <strong class="truncate">{{ p.firstName }} {{ p.lastName }}</strong>
+            <span class="subtle truncate">{{ p.tier }} member · since {{ p.memberSince | date: 'y' }}</span>
+          </div>
+        </div>
+      }
+      <div class="nav-list" role="tablist" aria-orientation="vertical">
+        @for (s of sections; track s.id) {
+          <button
+            type="button"
+            role="tab"
+            class="nav-item"
+            [class.active]="section() === s.id"
+            [attr.aria-selected]="section() === s.id"
+            [attr.aria-controls]="'set-panel'"
+            (click)="select(s.id)"
+          >
+            <span class="nav-ico"><nx-icon [name]="s.icon" [size]="17" /></span>
+            <span class="nav-txt">
+              <span class="nav-label">{{ s.label }}</span>
+              <span class="nav-hint">{{ s.hint }}</span>
+            </span>
+            <nx-icon class="nav-chev" name="chevron-right" [size]="16" />
+          </button>
+        }
+      </div>
+    </nav>
+
+    <section id="set-panel" class="panel" role="tabpanel" [attr.aria-label]="current().label">
+      @switch (section()) {
+        <!-- ───────────── PROFILE ───────────── -->
+        @case ('profile') {
+          @if (profile(); as p) {
+            <div class="stack-lg" animate.enter="anim-fade-up">
+              <div class="card profile-hero">
+                <nx-avatar [name]="p.firstName + ' ' + p.lastName" [size]="72" />
+                <div class="grow hero-txt">
+                  <h2>{{ p.firstName }} {{ p.lastName }}</h2>
+                  <p class="muted">Customer ID <span class="num">{{ p.customerId }}</span></p>
+                  <div class="row wrap gap-sm">
+                    @if (p.kycStatus === 'verified') {
+                      <span class="badge success"><nx-icon name="badge-check" [size]="13" /> KYC verified</span>
+                    } @else {
+                      <span class="badge warn"><nx-icon name="clock" [size]="13" /> KYC {{ p.kycStatus }}</span>
+                    }
+                    <span class="badge brand"><nx-icon name="crown" [size]="13" /> {{ p.tier }}</span>
+                  </div>
+                </div>
+                @if (!editing()) {
+                  <button class="btn btn-secondary btn-sm" (click)="startEdit()"><nx-icon name="pencil" [size]="15" /> Edit details</button>
+                }
+              </div>
+
+              @if (!profileReviewed()) {
+                <div class="callout brand">
+                  <nx-icon name="sparkles" [size]="18" />
+                  <div class="grow">
+                    <strong>Check your details</strong>
+                    <p>Make sure your contact details are right so we can reach you about your money.</p>
+                  </div>
+                  <button class="btn btn-tint btn-sm" (click)="confirmProfile()">Looks right</button>
+                </div>
+              }
+
+              <div class="card">
+                <div class="card-head">
+                  <h3>Personal details</h3>
+                  @if (editing()) {
+                    <span class="badge info">Editing</span>
+                  }
+                </div>
+
+                @if (editing()) {
+                  <form class="pf-form" (submit)="$event.preventDefault(); saveProfile()" novalidate>
+                    <div class="grid-2">
+                      <label class="field">
+                        <span class="label">First name</span>
+                        <input id="pf-first" class="input" autocomplete="given-name" [value]="draft().firstName" (input)="setField('firstName', $event)" [class.invalid]="touched() && errors().firstName" />
+                        @if (touched() && errors().firstName) {
+                          <span class="error">{{ errors().firstName }}</span>
+                        }
+                      </label>
+                      <label class="field">
+                        <span class="label">Last name</span>
+                        <input class="input" autocomplete="family-name" [value]="draft().lastName" (input)="setField('lastName', $event)" [class.invalid]="touched() && errors().lastName" />
+                        @if (touched() && errors().lastName) {
+                          <span class="error">{{ errors().lastName }}</span>
+                        }
+                      </label>
+                      <label class="field">
+                        <span class="label">Email</span>
+                        <input class="input" type="email" autocomplete="email" [value]="draft().email" (input)="setField('email', $event)" [class.invalid]="touched() && errors().email" />
+                        @if (touched() && errors().email) {
+                          <span class="error">{{ errors().email }}</span>
+                        }
+                      </label>
+                      <label class="field">
+                        <span class="label">Mobile number</span>
+                        <div class="input-wrap prefixed">
+                          <span class="prefix">+91</span>
+                          <input class="input" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" [value]="draft().phone" (input)="setField('phone', $event)" [class.invalid]="touched() && errors().phone" />
+                        </div>
+                        @if (touched() && errors().phone) {
+                          <span class="error">{{ errors().phone }}</span>
+                        }
+                      </label>
+                      <label class="field span-2">
+                        <span class="label">Address</span>
+                        <input class="input" autocomplete="street-address" [value]="draft().address" (input)="setField('address', $event)" [class.invalid]="touched() && errors().address" />
+                        @if (touched() && errors().address) {
+                          <span class="error">{{ errors().address }}</span>
+                        }
+                      </label>
+                      <label class="field span-2">
+                        <span class="label">City, state and PIN code</span>
+                        <input class="input" autocomplete="address-level2" [value]="draft().city" (input)="setField('city', $event)" [class.invalid]="touched() && errors().city" />
+                        @if (touched() && errors().city) {
+                          <span class="error">{{ errors().city }}</span>
+                        }
+                      </label>
+                    </div>
+                    <p class="hint-line subtle"><nx-icon name="info" [size]="14" /> Changing your email or mobile number sends a security alert.</p>
+                    <div class="form-actions">
+                      <button type="button" class="btn btn-ghost" (click)="cancelEdit()" [disabled]="saving()">Cancel</button>
+                      <button type="submit" class="btn btn-primary" [disabled]="saving() || !dirty()">
+                        @if (saving()) {
+                          <span class="spinner"></span> Saving…
+                        } @else {
+                          <nx-icon name="check" [size]="16" /> Save changes
+                        }
+                      </button>
+                    </div>
+                  </form>
+                } @else {
+                  <dl class="kv">
+                    <div><dt><nx-icon name="user" [size]="15" /> Full name</dt><dd>{{ p.firstName }} {{ p.lastName }}</dd></div>
+                    <div><dt><nx-icon name="mail" [size]="15" /> Email</dt><dd class="truncate">{{ p.email }}</dd></div>
+                    <div><dt><nx-icon name="phone" [size]="15" /> Mobile</dt><dd class="num">{{ p.phone }}</dd></div>
+                    <div><dt><nx-icon name="calendar" [size]="15" /> Date of birth</dt><dd>{{ p.dob | date: 'd MMM y' }} <span class="subtle">({{ age() }})</span></dd></div>
+                    <div class="kv-wide"><dt><nx-icon name="map-pin" [size]="15" /> Address</dt><dd>{{ p.address }}<br />{{ p.city }}</dd></div>
+                  </dl>
+                }
+              </div>
+
+              <div class="card">
+                <div class="card-head"><h3>Identity and payments</h3></div>
+                <div class="id-grid">
+                  <div class="id-tile">
+                    <span class="icon-tile sm"><nx-icon name="file-text" [size]="16" /></span>
+                    <div class="grow">
+                      <span class="meta">PAN</span>
+                      <strong class="num">{{ maskedPan() }}</strong>
+                    </div>
+                    <button class="icon-btn sm" (click)="showPan.set(!showPan())" [attr.aria-label]="showPan() ? 'Hide PAN' : 'Show PAN'" [nxTooltip]="showPan() ? 'Hide' : 'Show'">
+                      <nx-icon [name]="showPan() ? 'eye-off' : 'eye'" [size]="15" />
+                    </button>
+                  </div>
+                  <div class="id-tile">
+                    <span class="icon-tile sm"><nx-icon name="shield-check" [size]="16" /></span>
+                    <div class="grow">
+                      <span class="meta">KYC</span>
+                      <strong>{{ p.kycStatus === 'verified' ? 'Full KYC · Aadhaar + PAN' : 'In progress' }}</strong>
+                    </div>
+                  </div>
+                  <div class="id-tile">
+                    <span class="icon-tile sm"><nx-icon name="at-sign" [size]="16" /></span>
+                    <div class="grow">
+                      <span class="meta">UPI ID</span>
+                      <strong class="num">{{ p.upiId }}</strong>
+                    </div>
+                    <button class="icon-btn sm" (click)="copy(p.upiId, 'UPI ID')" aria-label="Copy UPI ID" nxTooltip="Copy">
+                      <nx-icon name="copy" [size]="15" />
+                    </button>
+                  </div>
+                  <div class="id-tile">
+                    <span class="icon-tile sm"><nx-icon name="hash" [size]="16" /></span>
+                    <div class="grow">
+                      <span class="meta">Customer ID</span>
+                      <strong class="num">{{ p.customerId }}</strong>
+                    </div>
+                    <button class="icon-btn sm" (click)="copy(p.customerId, 'Customer ID')" aria-label="Copy customer ID" nxTooltip="Copy">
+                      <nx-icon name="copy" [size]="15" />
+                    </button>
+                  </div>
+                </div>
+                <p class="hint-line subtle"><nx-icon name="lock" [size]="14" /> To change your name on record, PAN or date of birth, visit a branch with your documents.</p>
+              </div>
+            </div>
+          } @else {
+            <div class="card"><div class="skeleton" style="height: 220px"></div></div>
+          }
+        }
+
+        <!-- ───────────── APPEARANCE ───────────── -->
+        @case ('appearance') {
+          <div class="stack-lg" animate.enter="anim-fade-up">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Theme</h3>
+                  <p class="muted sm">Pick how NexaBank looks on this device.</p>
+                </div>
+              </div>
+              <div class="theme-grid" role="radiogroup" aria-label="Theme">
+                @for (t of themes; track t.id) {
+                  <button
+                    type="button"
+                    role="radio"
+                    class="theme-card"
+                    [class.active]="theme.preference() === t.id"
+                    [attr.aria-checked]="theme.preference() === t.id"
+                    (click)="setTheme(t.id, $event)"
+                  >
+                    <span class="preview" [attr.data-kind]="t.id">
+                      <span class="pv-side"></span>
+                      <span class="pv-main">
+                        <span class="pv-bar"></span>
+                        <span class="pv-card"></span>
+                        <span class="pv-row"></span>
+                        <span class="pv-row short"></span>
+                      </span>
+                    </span>
+                    <span class="theme-foot">
+                      <nx-icon [name]="t.icon" [size]="16" />
+                      <span class="grow">
+                        <strong>{{ t.label }}</strong>
+                        <span class="subtle">{{ t.hint }}</span>
+                      </span>
+                      <span class="radio-dot" aria-hidden="true"></span>
+                    </span>
+                  </button>
+                }
+              </div>
+              @if (theme.preference() === 'system') {
+                <p class="hint-line subtle"><nx-icon name="monitor" [size]="14" /> Your device is set to {{ theme.isDark() ? 'dark' : 'light' }} right now.</p>
+              }
+            </div>
+
+            <div class="card">
+              <div class="set-row">
+                <span class="icon-tile sm"><nx-icon name="panel-left-close" [size]="16" /></span>
+                <div class="grow">
+                  <strong>Compact sidebar</strong>
+                  <span class="meta">Show icons only in the side menu on larger screens.</span>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" [checked]="layout.collapsed()" (change)="setCompact($any($event.target).checked)" aria-label="Compact sidebar" />
+                  <span class="track"></span>
+                </label>
+              </div>
+              <div class="set-row">
+                <span class="icon-tile sm"><nx-icon name="eye-off" [size]="16" /></span>
+                <div class="grow">
+                  <strong>Hide balances</strong>
+                  <span class="meta">Blur amounts when someone might be looking. Also in Privacy.</span>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" [checked]="store.privacy()" (change)="setPrivacy($any($event.target).checked)" aria-label="Hide balances" />
+                  <span class="track"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        }
+
+        <!-- ───────────── LANGUAGE ───────────── -->
+        @case ('language') {
+          <div class="stack-lg" animate.enter="anim-fade-up">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>App language</h3>
+                  <p class="muted sm">Menus and headings switch right away. Your choice is saved on this device.</p>
+                </div>
+              </div>
+              <div class="lang-grid" role="radiogroup" aria-label="Language">
+                @for (l of languages; track l.code) {
+                  <button type="button" role="radio" class="lang-card" [class.active]="i18n.lang() === l.code" [attr.aria-checked]="i18n.lang() === l.code" (click)="setLang(l.code)">
+                    <span class="lang-glyph" [attr.lang]="l.code">{{ l.code === 'hi' ? 'अ' : 'A' }}</span>
+                    <span class="grow">
+                      <strong [attr.lang]="l.code">{{ l.native }}</strong>
+                      <span class="subtle">{{ l.label }}</span>
+                    </span>
+                    <span class="radio-dot" aria-hidden="true"></span>
+                  </button>
+                }
+              </div>
+              <p class="hint-line subtle"><nx-icon name="info" [size]="14" /> Some screens, statements and legal documents stay in English.</p>
+            </div>
+            <div class="card soon-card">
+              <span class="icon-tile sm"><nx-icon name="globe" [size]="16" /></span>
+              <div class="grow">
+                <strong>More languages coming</strong>
+                <span class="meta">Tamil, Telugu, Marathi, Bengali and Kannada are on the way.</span>
+              </div>
+            </div>
+          </div>
+        }
+
+        <!-- ───────────── NOTIFICATIONS ───────────── -->
+        @case ('notifications') {
+          <div class="stack-lg" animate.enter="anim-fade-up">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>What we tell you about</h3>
+                  <p class="muted sm">{{ notifOnCount() }} of {{ notifKinds.length }} alert types on.</p>
+                </div>
+              </div>
+              @for (k of notifKinds; track k.key) {
+                <div class="set-row">
+                  <span class="icon-tile sm" [attr.data-tone]="k.tone"><nx-icon [name]="k.icon" [size]="16" /></span>
+                  <div class="grow">
+                    <strong>{{ k.label }} @if (k.locked) { <span class="badge sm"><nx-icon name="lock" [size]="11" /> Always on</span> }</strong>
+                    <span class="meta">{{ k.hint }}</span>
+                  </div>
+                  <label class="switch" [class.locked]="k.locked">
+                    <input type="checkbox" [checked]="notif().kinds[k.key]" [disabled]="k.locked" (change)="setKind(k.key, $any($event.target).checked)" [attr.aria-label]="k.label" />
+                    <span class="track"></span>
+                  </label>
+                </div>
+              }
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>How we reach you</h3>
+                  <p class="muted sm">Keep at least one channel on.</p>
+                </div>
+              </div>
+              <div class="channel-grid">
+                @for (c of channels; track c.key) {
+                  <label class="channel" [class.on]="notif().channels[c.key]">
+                    <nx-icon [name]="c.icon" [size]="18" />
+                    <span class="grow">{{ c.label }}</span>
+                    <span class="switch">
+                      <input type="checkbox" [checked]="notif().channels[c.key]" (change)="setChannel(c.key, $any($event.target).checked); $any($event.target).checked = notif().channels[c.key]" [attr.aria-label]="c.label + ' alerts'" />
+                      <span class="track"></span>
+                    </span>
+                  </label>
+                }
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="set-row">
+                <span class="icon-tile sm"><nx-icon name="moon" [size]="16" /></span>
+                <div class="grow">
+                  <strong>Quiet hours</strong>
+                  <span class="meta">Hold offers and reminders overnight. Payments and security alerts still come through.</span>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" [checked]="notif().quiet" (change)="setQuiet($any($event.target).checked)" aria-label="Quiet hours" />
+                  <span class="track"></span>
+                </label>
+              </div>
+              @if (notif().quiet) {
+                <div class="quiet-times" animate.enter="anim-fade-up">
+                  <label class="field">
+                    <span class="label">From</span>
+                    <select class="select" (change)="setQuietTime('quietFrom', $event)">
+                      @for (h of hours; track h) {
+                        <option [value]="h" [selected]="h === notif().quietFrom">{{ h }}</option>
+                      }
+                    </select>
+                  </label>
+                  <nx-icon name="arrow-right" [size]="16" class="subtle" />
+                  <label class="field">
+                    <span class="label">To</span>
+                    <select class="select" (change)="setQuietTime('quietTo', $event)">
+                      @for (h of hours; track h) {
+                        <option [value]="h" [selected]="h === notif().quietTo">{{ h }}</option>
+                      }
+                    </select>
+                  </label>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- ───────────── SECURITY ───────────── -->
+        @case ('security') {
+          <div class="stack-lg" animate.enter="anim-fade-up">
+            <div class="card sec-hero">
+              <div class="score-ring" [style.--p]="securityScore()" [attr.data-level]="securityScore() >= 85 ? 'high' : securityScore() >= 65 ? 'mid' : 'low'">
+                <span>{{ securityScore() }}</span>
+              </div>
+              <div class="grow">
+                <h3>Security check</h3>
+                <p class="muted sm">
+                  @if (securityScore() >= 85) {
+                    Your account is well protected.
+                  } @else if (!sec().twoFactor) {
+                    Turn on two-step verification to protect your account.
+                  } @else {
+                    A few quick changes would make your account safer.
+                  }
+                </p>
+                @if (lastLogin(); as ll) {
+                  <p class="subtle sm last-login"><nx-icon name="clock" [size]="13" /> Last login {{ ll | date: 'd MMM y, h:mm a' }} on this browser</p>
+                }
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><h3>Sign-in and payments</h3></div>
+              <div class="set-row">
+                <span class="icon-tile sm"><nx-icon name="key-round" [size]="16" /></span>
+                <div class="grow">
+                  <strong>MPIN</strong>
+                  <span class="meta">
+                    @if (sec().pinChangedAt; as at) {
+                      Changed {{ at | date: 'd MMM y' }}
+                    } @else {
+                      4-digit PIN for payments and card controls
+                    }
+                  </span>
+                </div>
+                <button class="btn btn-secondary btn-sm" (click)="openPin()">Change</button>
+              </div>
+              <div class="set-row">
+                <span class="icon-tile sm"><nx-icon name="smartphone" [size]="16" /></span>
+                <div class="grow">
+                  <strong>Two-step verification</strong>
+                  <span class="meta">One-time code by SMS when you sign in on a new device</span>
+                </div>
+                <label class="switch">
+                  <input #tfa type="checkbox" [checked]="sec().twoFactor" (change)="setTwoFactor(tfa.checked, tfa)" aria-label="Two-step verification" />
+                  <span class="track"></span>
+                </label>
+              </div>
+              <div class="set-row">
+                <span class="icon-tile sm"><nx-icon name="fingerprint" [size]="16" /></span>
+                <div class="grow">
+                  <strong>Biometric login</strong>
+                  <span class="meta">Fingerprint or face unlock on this device</span>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" [checked]="sec().biometric" (change)="setBiometric($any($event.target).checked)" aria-label="Biometric login" />
+                  <span class="track"></span>
+                </label>
+              </div>
+              <div class="set-row">
+                <span class="icon-tile sm"><nx-icon name="bell-ring" [size]="16" /></span>
+                <div class="grow">
+                  <strong>New login alerts</strong>
+                  <span class="meta">Email me whenever a new device signs in</span>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" [checked]="sec().loginAlerts" (change)="setLoginAlerts($any($event.target).checked)" aria-label="New login alerts" />
+                  <span class="track"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Where you’re signed in</h3>
+                  <p class="muted sm">{{ sec().devices.length }} {{ sec().devices.length === 1 ? 'device' : 'devices' }}. Don’t recognise one? Sign it out.</p>
+                </div>
+              </div>
+              @for (d of sec().devices; track d.id) {
+                <div class="set-row device" animate.leave="anim-fade-out">
+                  <span class="icon-tile sm" [class.solid]="d.current"><nx-icon [name]="deviceIcon(d)" [size]="16" /></span>
+                  <div class="grow">
+                    <strong>{{ d.name }}
+                      @if (d.current) {
+                        <span class="badge success sm">This device</span>
+                      }
+                    </strong>
+                    <span class="meta">{{ d.place }} · {{ d.current ? 'Active now' : (d.lastActive | date: 'd MMM, h:mm a') }}</span>
+                  </div>
+                  @if (!d.current) {
+                    <button class="btn btn-ghost btn-sm danger-text" (click)="signOutDevice(d)"><nx-icon name="log-out" [size]="15" /> <span class="hide-xs">Sign out</span></button>
+                  }
+                </div>
+              }
+              @if (otherDevices().length) {
+                <div class="card-foot">
+                  <button class="btn btn-outline btn-sm" (click)="signOutAllOpen.set(true)"><nx-icon name="power" [size]="15" /> Sign out everywhere else</button>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- ───────────── PRIVACY ───────────── -->
+        @case ('privacy') {
+          <div class="stack-lg" animate.enter="anim-fade-up">
+            <div class="card">
+              <div class="set-row">
+                <span class="icon-tile sm"><nx-icon name="eye-off" [size]="16" /></span>
+                <div class="grow">
+                  <strong>Privacy mode</strong>
+                  <span class="meta">Blur balances and amounts everywhere. Tap any amount to peek.</span>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" [checked]="store.privacy()" (change)="setPrivacy($any($event.target).checked)" aria-label="Privacy mode" />
+                  <span class="track"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><h3>Your data</h3></div>
+              <div class="set-row">
+                <span class="icon-tile sm"><nx-icon name="download" [size]="16" /></span>
+                <div class="grow">
+                  <strong>Download my data</strong>
+                  <span class="meta">Profile, accounts, transactions, cards and settings as a JSON file</span>
+                </div>
+                <button class="btn btn-secondary btn-sm" (click)="downloadData()"><nx-icon name="file-down" [size]="15" /> Download</button>
+              </div>
+              <div class="set-row">
+                <span class="icon-tile sm"><nx-icon name="bot" [size]="16" /></span>
+                <div class="grow">
+                  <strong>Nexa AI chat history</strong>
+                  <span class="meta">{{ hasChat() ? 'Saved on this device so you can pick up where you left off' : 'Nothing saved' }}</span>
+                </div>
+                <button class="btn btn-ghost btn-sm" [disabled]="!hasChat()" (click)="clearChat()"><nx-icon name="trash" [size]="15" /> Clear</button>
+              </div>
+            </div>
+
+            <div class="callout">
+              <nx-icon name="shield" [size]="18" />
+              <div>
+                <strong>Your data stays on this device</strong>
+                <p>This is a demo. Everything is fictional and kept in your browser’s local storage. Nothing is sent to a server.</p>
+              </div>
+            </div>
+          </div>
+        }
+
+        <!-- ───────────── DEMO & ONBOARDING ───────────── -->
+        @case ('data') {
+          <div class="stack-lg" animate.enter="anim-fade-up">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Getting started</h3>
+                  <p class="muted sm">Replay the intro or start the checklist again.</p>
+                </div>
+              </div>
+              <div class="set-row">
+                <span class="icon-tile sm"><nx-icon name="party-popper" [size]="16" /></span>
+                <div class="grow">
+                  <strong>Welcome screen</strong>
+                  <span class="meta">See the welcome again</span>
+                </div>
+                <button class="btn btn-secondary btn-sm" (click)="replayWelcome()">Replay</button>
+              </div>
+              <div class="set-row">
+                <span class="icon-tile sm"><nx-icon name="compass" [size]="16" /></span>
+                <div class="grow">
+                  <strong>Product tour</strong>
+                  <span class="meta">A quick guided walk around the dashboard</span>
+                </div>
+                <button class="btn btn-secondary btn-sm" (click)="restartTour()">Start tour</button>
+              </div>
+              <div class="set-row">
+                <span class="icon-tile sm"><nx-icon name="check-check" [size]="16" /></span>
+                <div class="grow">
+                  <strong>Getting-started checklist</strong>
+                  <span class="meta">
+                    {{ onboarding.checklistDone() }} of {{ checklistTotal }} done{{ onboarding.state().checklistDismissed ? ' · hidden from dashboard' : '' }}
+                  </span>
+                  <span class="mini-bar"><span [style.width.%]="onboarding.checklistProgress()"></span></span>
+                </div>
+                <button class="btn btn-secondary btn-sm" (click)="resetChecklist()"><nx-icon name="rotate-ccw" [size]="15" /> Reset</button>
+              </div>
+            </div>
+
+            <div class="card danger-zone">
+              <div class="card-head"><h3>Account and demo data</h3></div>
+              <div class="set-row">
+                <span class="icon-tile sm"><nx-icon name="refresh-cw" [size]="16" /></span>
+                <div class="grow">
+                  <strong>Reset demo data</strong>
+                  <span class="meta">Put balances, transactions, cards and payees back to the start. You stay signed in.</span>
+                </div>
+                <button class="btn btn-outline btn-sm danger-text" (click)="resetOpen.set(true)">Reset</button>
+              </div>
+              <div class="set-row">
+                <span class="icon-tile sm"><nx-icon name="log-out" [size]="16" /></span>
+                <div class="grow">
+                  <strong>Log out</strong>
+                  <span class="meta">Sign out of NexaBank on this browser</span>
+                </div>
+                <button class="btn btn-danger btn-sm" (click)="logoutOpen.set(true)">Log out</button>
+              </div>
+            </div>
+          </div>
+        }
+      }
+    </section>
+  </div>
+</div>
+
+<!-- Change MPIN -->
+<nx-modal [(open)]="pinOpen" title="Change MPIN" [subtitle]="pinStep() === 'done' ? '' : 'Step ' + (pinStep() === 'old' ? 1 : pinStep() === 'new' ? 2 : 3) + ' of 3'" icon="key-round" size="sm">
+  <div class="pin-flow">
+    @if (pinOpen()) {
+    @switch (pinStep()) {
+      @case ('old') {
+        <nx-pin-pad label="Enter your current MPIN" (completed)="onPin($event)" />
+        <p class="subtle sm center">Demo MPIN is <span class="num">{{ sec().pin ? 'the one you set' : demoPin }}</span>. Payments use it too.</p>
+      }
+      @case ('new') {
+        <nx-pin-pad label="Choose a new 4-digit MPIN" (completed)="onPin($event)" />
+        <p class="subtle sm center">Avoid birthdays and patterns like 1111 or 1234.</p>
+      }
+      @case ('confirm') {
+        <nx-pin-pad label="Enter the new MPIN again" (completed)="onPin($event)" />
+      }
+      @case ('done') {
+        <div class="pin-done" animate.enter="anim-scale-in">
+          <span class="icon-tile lg solid success"><nx-icon name="check" [size]="28" /></span>
+          <h3>MPIN changed</h3>
+          <p class="muted">Use your new MPIN next time you pay or manage your cards.</p>
+        </div>
+      }
+    }
+    }
+    @if (pinError()) {
+      <p class="error center" role="alert">{{ pinError() }}</p>
+    }
+  </div>
+  @if (pinStep() === 'done') {
+    <div modal-footer>
+      <button class="btn btn-primary btn-block" (click)="pinOpen.set(false)">Done</button>
+    </div>
+  }
+</nx-modal>
+
+<!-- Turn off 2FA -->
+<nx-modal [(open)]="twoFaOffOpen" title="Turn off two-step verification?" icon="shield-alert" size="sm">
+  <p class="muted">Anyone with your password could sign in on a new device without a one-time code. We recommend keeping it on.</p>
+  <div modal-footer>
+    <button class="btn btn-ghost" (click)="twoFaOffOpen.set(false)">Keep it on</button>
+    <button class="btn btn-danger" (click)="confirmTwoFaOff()">Turn off</button>
+  </div>
+</nx-modal>
+
+<!-- Sign out everywhere else -->
+<nx-modal [(open)]="signOutAllOpen" title="Sign out everywhere else?" icon="power" size="sm">
+  <p class="muted">{{ otherDevices().length }} other {{ otherDevices().length === 1 ? 'device' : 'devices' }} will be signed out. You’ll stay signed in on this browser.</p>
+  <div modal-footer>
+    <button class="btn btn-ghost" (click)="signOutAllOpen.set(false)">Cancel</button>
+    <button class="btn btn-primary" (click)="signOutOthers()">Sign out {{ otherDevices().length }}</button>
+  </div>
+</nx-modal>
+
+<!-- Reset demo data -->
+<nx-modal [(open)]="resetOpen" title="Reset demo data?" icon="refresh-cw" size="sm" [closable]="!resetting()">
+  <p class="muted">Balances, transactions, payees, card controls, savings rules, UPI Lite, your Nexa AI chat and these settings go back to the start. Your theme, language and sign-in stay as they are.</p>
+  <div class="callout warn">
+    <nx-icon name="triangle-alert" [size]="18" />
+    <p>This can’t be undone.</p>
+  </div>
+  <div modal-footer>
+    <button class="btn btn-ghost" (click)="resetOpen.set(false)" [disabled]="resetting()">Cancel</button>
+    <button class="btn btn-danger" (click)="resetDemo()" [disabled]="resetting()">
+      @if (resetting()) {
+        <span class="spinner"></span> Resetting…
+      } @else {
+        Reset everything
+      }
+    </button>
+  </div>
+</nx-modal>
+
+<!-- Log out -->
+<nx-modal [(open)]="logoutOpen" title="Log out of NexaBank?" icon="log-out" size="sm">
+  <p class="muted">You’ll need your email and password to sign in again.</p>
+  <div modal-footer>
+    <button class="btn btn-ghost" (click)="logoutOpen.set(false)">Stay signed in</button>
+    <button class="btn btn-danger" (click)="logout()">Log out</button>
+  </div>
+</nx-modal>

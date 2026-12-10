@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, injec
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CATEGORIES } from '../../core/data/categories';
 import { BankCard, Biller, CardControls, Transaction } from '../../core/models/banking.models';
-import { DEMO_CREDENTIALS } from '../../core/services/auth.service';
+import { AuthService } from '../../core/services/auth.service';
 import { BankStore } from '../../core/services/bank.store';
 import { OnboardingService } from '../../core/services/onboarding.service';
 import { StorageService } from '../../core/services/storage.service';
@@ -11,7 +11,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { ProgressRing } from '../../shared/charts/progress-ring';
 import { TooltipDirective } from '../../shared/directives/tooltip.directive';
 import { formatINR } from '../../shared/pipes/inr.pipe';
-import { BankCardVisual } from '../../shared/ui/bank-card';
+import { BankCardVisual, demoCardNumber } from '../../shared/ui/bank-card';
 import { Icon } from '../../shared/ui/icon';
 import { Modal } from '../../shared/ui/modal';
 import { Money } from '../../shared/ui/money';
@@ -47,13 +47,8 @@ const REVEAL_SECONDS = 30;
 const POINT_VALUE = 0.25;
 const MIN_REDEEM = 500;
 
-/** Same deterministic full number the shared card visual draws. */
-function fullNumber(c: BankCard): string {
-  const prefix = c.network === 'visa' ? '4' : c.network === 'rupay' ? '6' : '5';
-  let seed = Number(c.last4);
-  const digits = prefix + Array.from({ length: 11 }, () => ((seed = (seed * 9301 + 49297) % 233280), seed % 10)).join('');
-  return digits + c.last4;
-}
+/** Same deterministic, Luhn-invalid demo number the shared card visual draws. */
+const fullNumber = (c: BankCard): string => demoCardNumber(c);
 
 @Component({
   selector: 'nx-cards',
@@ -73,7 +68,11 @@ export default class CardsPage {
 
   protected readonly controls = CONTROLS;
   protected readonly blockReasons = BLOCK_REASONS;
-  protected readonly demoPin = DEMO_CREDENTIALS.pin;
+  private readonly auth = inject(AuthService);
+  /** The PIN shown in the demo hint: 1234, or a pointer to the one set in Settings. */
+  protected get demoPin(): string {
+    return this.auth.pinHint();
+  }
   protected readonly pointValue = POINT_VALUE;
   protected readonly minRedeem = MIN_REDEEM;
   private readonly pad = viewChild(PinPad);
@@ -319,7 +318,7 @@ export default class CardsPage {
   }
 
   protected async onPin(pin: string): Promise<void> {
-    if (pin !== DEMO_CREDENTIALS.pin) {
+    if (!this.auth.checkPin(pin)) {
       this.attempts++;
       this.pad()?.reject();
       const left = 3 - this.attempts;

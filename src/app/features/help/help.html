@@ -1,0 +1,453 @@
+<div class="page">
+  @if (view() === null) {
+    <!-- ═════════════ Home ═════════════ -->
+    <section class="hero" animate.enter="anim-fade-up">
+      <div class="hero-copy">
+        <span class="hero-eyebrow"><nx-icon name="life-buoy" [size]="15" /> Help Center</span>
+        <h1 class="hero-title">How can we help{{ firstName() ? ', ' + firstName() : '' }}?</h1>
+        <p class="hero-sub">Search answers, follow a step-by-step guide, or talk to us — any time.</p>
+      </div>
+      <div class="hero-search">
+        <nx-icon name="search" [size]="19" />
+        <input
+          type="search"
+          placeholder="Try “refund”, “UPI limit” or “freeze card”"
+          aria-label="Search help articles and guides"
+          [value]="query()"
+          (input)="setQuery($event)"
+          (keydown.escape)="clearSearch()"
+        />
+        @if (query()) {
+          <button class="icon-btn sm clear" (click)="clearSearch()" aria-label="Clear search"><nx-icon name="x" [size]="16" /></button>
+        }
+      </div>
+      <div class="popular">
+        <span>Popular:</span>
+        @for (a of popular; track a.id) {
+          <button class="pop-chip" (click)="open('article', a.id)">{{ a.q }}</button>
+        }
+      </div>
+    </section>
+
+    <div class="layout">
+      <div class="main-col">
+        <!-- Topics -->
+        <section class="topics" aria-label="Help topics">
+          @for (t of topics; track t.id) {
+            <button class="topic" [class.active]="topic() === t.id" [attr.aria-pressed]="topic() === t.id" (click)="pickTopic(t.id)">
+              <span class="icon-tile sm" [class.solid]="topic() === t.id"><nx-icon [name]="t.icon" [size]="18" /></span>
+              <span class="topic-text">
+                <strong>{{ t.label }}</strong>
+                <small>{{ t.blurb }}</small>
+              </span>
+              <span class="count">{{ topicCounts()[t.id] ?? 0 }}</span>
+            </button>
+          }
+        </section>
+
+        @if (query().trim()) {
+          <!-- Search results -->
+          <section class="card" animate.enter="anim-fade-in">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">
+                  {{ results().length }} result{{ results().length === 1 ? '' : 's' }} for “{{ query().trim() }}”
+                </h2>
+                @if (topic(); as t) {
+                  <p class="card-sub">
+                    In {{ topicMap[t].label }} · <button class="link-btn" (click)="topic.set(null)">Search all topics</button>
+                  </p>
+                }
+              </div>
+              <button class="btn btn-ghost btn-sm" (click)="clearSearch()"><nx-icon name="x" [size]="15" /> Clear</button>
+            </div>
+            @if (results().length) {
+              <div class="results">
+                @for (r of results(); track r.kind + r.id) {
+                  <button class="list-row clickable result" (click)="open(r.kind, r.id)">
+                    <span class="icon-tile sm" [attr.data-tone]="r.kind === 'guide' ? 'info' : null"><nx-icon [name]="r.kind === 'guide' ? r.icon : 'file-text'" [size]="17" /></span>
+                    <span class="grow">
+                      <span class="title">{{ r.title }}</span>
+                      <span class="meta clamp">{{ r.snippet }}</span>
+                    </span>
+                    <span class="badge" [class.info]="r.kind === 'guide'">{{ r.kind === 'guide' ? 'Guide' : r.topic }}</span>
+                    <nx-icon name="chevron-right" [size]="17" class="chev" />
+                  </button>
+                }
+              </div>
+            } @else {
+              <div class="empty">
+                <span class="icon-tile"><nx-icon name="search" [size]="24" /></span>
+                <strong>No answers match that yet</strong>
+                <p>Try different words, ask Nexa AI, or raise a ticket and a person will help.</p>
+                <div class="row wrap center">
+                  <button class="btn btn-secondary btn-sm" (click)="chat()"><nx-icon name="bot" [size]="16" /> Ask Nexa AI</button>
+                  <button class="btn btn-primary btn-sm" (click)="openTicket('', query().trim())"><nx-icon name="inbox" [size]="16" /> Raise a ticket</button>
+                </div>
+              </div>
+            }
+          </section>
+        } @else {
+          <!-- FAQs -->
+          <section class="card" id="faqs">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">{{ topic() ? topicMap[topic()!].label : 'Frequently asked questions' }}</h2>
+                <p class="card-sub">{{ faqs().length }} answer{{ faqs().length === 1 ? '' : 's' }}{{ topic() ? '' : ' across all topics' }}</p>
+              </div>
+              @if (topic()) {
+                <button class="btn btn-ghost btn-sm" (click)="topic.set(null)"><nx-icon name="x" [size]="15" /> All topics</button>
+              }
+            </div>
+            <div class="faqs">
+              @for (a of faqs(); track a.id) {
+                <div class="faq" [class.open]="openFaq() === a.id">
+                  <button class="faq-q" (click)="toggleFaq(a.id)" [attr.aria-expanded]="openFaq() === a.id" [attr.aria-controls]="'faq-' + a.id">
+                    <span class="grow">{{ a.q }}</span>
+                    <nx-icon name="chevron-down" [size]="18" class="chev" />
+                  </button>
+                  @if (openFaq() === a.id) {
+                    <div class="faq-a" [id]="'faq-' + a.id" animate.enter="anim-fade-in">
+                      <p>{{ a.a }}</p>
+                      <div class="faq-actions">
+                        <button class="link-btn" (click)="open('article', a.id)">Read the full answer <nx-icon name="arrow-right" [size]="14" /></button>
+                        @if (a.link; as l) {
+                          <a class="btn btn-tint btn-sm" [routerLink]="l.url">{{ l.label }}</a>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          </section>
+
+          <!-- Guides -->
+          <section class="card" id="guides">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Step-by-step guides</h2>
+                <p class="card-sub">Short walkthroughs for the things people do most</p>
+              </div>
+            </div>
+            @if (topicGuides().length) {
+              <div class="guides">
+                @for (g of topicGuides(); track g.id) {
+                  <button class="guide-card" (click)="open('guide', g.id)">
+                    <span class="icon-tile"><nx-icon [name]="g.icon" [size]="20" /></span>
+                    <strong>{{ g.title }}</strong>
+                    <small>{{ g.summary }}</small>
+                    <span class="guide-meta"><nx-icon name="clock" [size]="13" /> {{ g.minutes }} min · {{ g.steps.length }} steps</span>
+                  </button>
+                }
+              </div>
+            } @else {
+              <p class="muted">No guides for this topic yet — <button class="link-btn" (click)="topic.set(null)">see all guides</button>.</p>
+            }
+          </section>
+        }
+
+        <!-- Tickets -->
+        <section class="card" id="your-tickets">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Your tickets</h2>
+              <p class="card-sub">
+                @if (tickets().length) {
+                  {{ openTickets() }} open · {{ tickets().length }} in total
+                } @else {
+                  Requests you raise with our support team appear here
+                }
+              </p>
+            </div>
+            <button class="btn btn-primary btn-sm" (click)="openTicket()"><nx-icon name="plus" [size]="16" /> New ticket</button>
+          </div>
+          @if (tickets().length) {
+            <div class="tickets">
+              @for (t of tickets(); track t.id) {
+                <div class="ticket" [class.open]="expandedTicket() === t.id" animate.enter="anim-fade-up">
+                  <button class="ticket-row" (click)="toggleTicket(t.id)" [attr.aria-expanded]="expandedTicket() === t.id">
+                    <span class="icon-tile sm" [attr.data-tone]="t.category === 'fraud' ? 'neg' : null"><nx-icon [name]="categoryIcon(t.category)" [size]="17" /></span>
+                    <span class="grow ticket-main">
+                      <span class="title">{{ t.subject }}</span>
+                      <span class="meta"><span class="num">{{ t.id }}</span> · {{ t.createdAt | date: 'd MMM, h:mm a' }}</span>
+                    </span>
+                    <span class="badge" [class]="ticketStatus[t.status].tone">
+                      <nx-icon [name]="ticketStatus[t.status].icon" [size]="12" /> {{ ticketStatus[t.status].label }}
+                    </span>
+                  </button>
+                  @if (expandedTicket() === t.id) {
+                    <div class="ticket-body" animate.enter="anim-fade-in">
+                      <dl>
+                        <div><dt>Category</dt><dd>{{ categoryLabel(t.category) }}</dd></div>
+                        <div><dt>Priority</dt><dd class="cap">{{ t.priority }}</dd></div>
+                        @if (t.reference) {
+                          <div><dt>Transaction ref</dt><dd class="num">{{ t.reference }}</dd></div>
+                        }
+                        <div><dt>Last update</dt><dd>{{ t.updatedAt | date: 'd MMM y, h:mm a' }}</dd></div>
+                      </dl>
+                      <p class="desc">{{ t.description }}</p>
+                      <div class="ticket-actions">
+                        @if (t.status === 'resolved') {
+                          <button class="btn btn-secondary btn-sm" (click)="setStatus(t, 'open')"><nx-icon name="rotate-ccw" [size]="15" /> Reopen</button>
+                        } @else {
+                          <span class="hint"><nx-icon name="clock" [size]="13" /> We reply {{ t.priority === 'high' ? 'within 2 hours' : 'within 1 working day' }}</span>
+                          <button class="btn btn-secondary btn-sm" (click)="setStatus(t, 'resolved')"><nx-icon name="circle-check" [size]="15" /> Mark resolved</button>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="empty small">
+              <span class="icon-tile"><nx-icon name="inbox" [size]="24" /></span>
+              <strong>No tickets yet</strong>
+              <p>Most questions are answered above. Still stuck? Raise a ticket and we’ll reply within a working day.</p>
+            </div>
+          }
+        </section>
+      </div>
+
+      <!-- Side column -->
+      <aside class="side">
+        <ng-container *ngTemplateOutlet="contactTpl" />
+        <ng-container *ngTemplateOutlet="fraudTpl" />
+        <section class="card tour-card">
+          <span class="icon-tile solid"><nx-icon name="compass" [size]="20" /></span>
+          <div class="grow">
+            <h3>New here, or need a refresher?</h3>
+            <p>Replay the one-minute product tour.</p>
+          </div>
+          <button class="btn btn-secondary btn-sm" (click)="restartTour()"><nx-icon name="rotate-ccw" [size]="15" /> Restart product tour</button>
+        </section>
+      </aside>
+    </div>
+  } @else {
+    <!-- ═════════════ Article / guide ═════════════ -->
+    <div class="doc-top">
+      <button class="btn btn-ghost btn-sm" (click)="back()"><nx-icon name="arrow-left" [size]="16" /> Help Center</button>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <span>Help</span>
+        <nx-icon name="chevron-right" [size]="13" />
+        @if (article(); as a) {
+          <button class="link-btn" (click)="back(); topic.set(a.topic)">{{ topicMap[a.topic].label }}</button>
+        } @else if (guide(); as g) {
+          <button class="link-btn" (click)="back(); topic.set(g.topic)">Guides</button>
+        }
+      </nav>
+    </div>
+
+    <div class="layout">
+      @if (article() || guide()) {
+        <article class="card doc" [attr.data-key]="viewKey()" animate.enter="anim-fade-up">
+          @if (article(); as a) {
+            <span class="doc-kicker"><nx-icon [name]="topicMap[a.topic].icon" [size]="14" /> {{ topicMap[a.topic].label }}</span>
+            <h1 class="doc-title">{{ a.q }}</h1>
+            <p class="doc-lead">{{ a.a }}</p>
+            @if (articleSteps().length) {
+              <h2 class="doc-h">Step by step</h2>
+              <ol class="steps">
+                @for (s of articleSteps(); track $index) {
+                  <li><span>{{ s }}</span></li>
+                }
+              </ol>
+            }
+            @if (a.id === 'failed-payment') {
+              <div class="callout warn">
+                <nx-icon name="triangle-alert" [size]="18" />
+                <div>Waited more than 5 working days? <button class="link-btn" (click)="openTicket('payments', 'Refund not received for a failed payment')">Raise a ticket</button> and include the transaction reference.</div>
+              </div>
+            }
+            @if (a.topic === 'security') {
+              <div class="callout danger">
+                <nx-icon name="shield-alert" [size]="18" />
+                <div>Think your account is at risk? Freeze your cards and call us on <strong class="num">{{ support.phone }}</strong> straight away.</div>
+              </div>
+            }
+          } @else if (guide(); as g) {
+            <span class="doc-kicker"><nx-icon name="book-open" [size]="14" /> Guide · {{ g.minutes }} min</span>
+            <h1 class="doc-title">{{ g.title }}</h1>
+            <p class="doc-lead">{{ g.summary }}</p>
+            <h2 class="doc-h">{{ g.steps.length }} steps</h2>
+            <ol class="steps">
+              @for (s of g.steps; track $index) {
+                <li>
+                  <span><strong>{{ s.title }}</strong>{{ s.detail }}</span>
+                </li>
+              }
+            </ol>
+          }
+
+          @if (action(); as act) {
+            <div class="doc-action">
+              <button class="btn btn-primary" (click)="runAction(act)"><nx-icon [name]="act.icon ?? 'arrow-right'" [size]="17" /> {{ act.label }}</button>
+            </div>
+          }
+
+          <div class="helpful">
+            @if (vote(); as v) {
+              <div class="voted" animate.enter="anim-fade-in">
+                <nx-icon [name]="v === 'yes' ? 'circle-check' : 'message-circle'" [size]="18" />
+                <span class="grow">
+                  @if (v === 'yes') {
+                    Thanks — glad this helped.
+                  } @else {
+                    Sorry this didn’t help. Ask Nexa AI or <button class="link-btn" (click)="openTicket('', 'Question about: ' + (article()?.q ?? guide()?.title))">raise a ticket</button>.
+                  }
+                </span>
+                <button class="link-btn" (click)="changeVote()">Change</button>
+              </div>
+            } @else {
+              <span class="grow">Was this helpful?</span>
+              <button class="btn btn-secondary btn-sm" (click)="rate('yes')"><nx-icon name="thumbs-up" [size]="15" /> Yes</button>
+              <button class="btn btn-secondary btn-sm" (click)="rate('no')"><nx-icon name="thumbs-down" [size]="15" /> No</button>
+            }
+          </div>
+        </article>
+      }
+
+      <aside class="side">
+        @if (related().length) {
+          <section class="card">
+            <h3 class="side-title">Related</h3>
+            <div class="related">
+              @for (r of related(); track r.kind + r.id) {
+                <button class="list-row clickable" (click)="open(r.kind, r.id)">
+                  <span class="icon-tile sm" [attr.data-tone]="r.kind === 'guide' ? 'info' : null"><nx-icon [name]="r.icon" [size]="16" /></span>
+                  <span class="grow title">{{ r.title }}</span>
+                  <nx-icon name="chevron-right" [size]="16" class="chev" />
+                </button>
+              }
+            </div>
+          </section>
+        }
+        <ng-container *ngTemplateOutlet="contactTpl" />
+      </aside>
+    </div>
+  }
+</div>
+
+<!-- ═════════════ Shared blocks ═════════════ -->
+<ng-template #contactTpl>
+  <section class="card contact" aria-labelledby="contact-title">
+    <h3 class="side-title" id="contact-title">Still need help?</h3>
+    <button class="contact-row" (click)="chat()">
+      <span class="icon-tile sm solid"><nx-icon name="bot" [size]="17" /></span>
+      <span class="grow"><span class="title">Chat with Nexa AI</span><span class="meta">Instant answers, any time</span></span>
+      <nx-icon name="chevron-right" [size]="16" class="chev" />
+    </button>
+    <button class="contact-row" (click)="copyPhone()">
+      <span class="icon-tile sm" data-tone="pos"><nx-icon name="phone" [size]="17" /></span>
+      <span class="grow"><span class="title num">{{ support.phone }}</span><span class="meta">{{ support.hours }}</span></span>
+      <nx-icon name="copy" [size]="15" class="chev" />
+    </button>
+    <div class="contact-row">
+      <span class="icon-tile sm" data-tone="info"><nx-icon name="mail" [size]="17" /></span>
+      <a class="grow mail" [href]="'mailto:' + support.email + '?subject=NexaBank%20support'">
+        <span class="title">{{ support.email }}</span><span class="meta">Reply within 1 working day</span>
+      </a>
+      <button class="icon-btn sm" (click)="copyEmail()" aria-label="Copy email address"><nx-icon name="copy" [size]="15" /></button>
+    </div>
+    <button class="btn btn-outline btn-block btn-sm" (click)="openTicket()"><nx-icon name="inbox" [size]="16" /> Raise a support ticket</button>
+  </section>
+</ng-template>
+
+<ng-template #fraudTpl>
+  <section class="card fraud" aria-labelledby="fraud-title">
+    <div class="fraud-head">
+      <span class="icon-tile" data-tone="neg"><nx-icon name="shield-alert" [size]="20" /></span>
+      <div>
+        <h3 id="fraud-title">Report fraud</h3>
+        <p>Spotted a payment you didn’t make? Act fast.</p>
+      </div>
+    </div>
+    <ul class="checklist">
+      @for (c of fraudChecklist; track $index) {
+        <li><nx-icon name="check" [size]="14" /> {{ c }}</li>
+      }
+    </ul>
+    <div class="fraud-actions">
+      <a class="btn btn-danger btn-sm" routerLink="/app/cards" [queryParams]="{ freeze: 1 }"><nx-icon name="snowflake" [size]="15" /> Freeze my cards</a>
+      <button class="btn btn-secondary btn-sm" (click)="copyPhone()"><nx-icon name="phone" [size]="15" /> Call {{ support.phone }}</button>
+    </div>
+    <button class="link-btn fraud-ticket" (click)="openTicket('fraud', 'Suspicious transaction on my account')">Raise an urgent fraud ticket <nx-icon name="arrow-right" [size]="14" /></button>
+  </section>
+</ng-template>
+
+<!-- ═════════════ Ticket form ═════════════ -->
+<nx-modal [(open)]="ticketOpen" title="Raise a support ticket" subtitle="A real person will get back to you" icon="inbox" size="md">
+  <form class="ticket-form" (submit)="$event.preventDefault(); submitTicket()" novalidate>
+    <div class="two">
+      <label class="field">
+        <span class="label">What’s it about?</span>
+        <select class="select" [value]="tCategory()" (change)="setCategory($event)" [class.invalid]="!!ticketErr('category')">
+          <option value="" disabled>Choose a category</option>
+          @for (c of ticketCategories; track c.id) {
+            <option [value]="c.id" [selected]="tCategory() === c.id">{{ c.label }}</option>
+          }
+        </select>
+        @if (ticketErr('category'); as e) {
+          <span class="error"><nx-icon name="circle-alert" [size]="13" /> {{ e }}</span>
+        }
+      </label>
+      <div class="field">
+        <span class="label">Priority</span>
+        <div class="segmented prio" role="radiogroup" aria-label="Priority">
+          @for (p of ['low', 'normal', 'high']; track p) {
+            <button type="button" role="radio" [attr.aria-checked]="tPriority() === p" [class.active]="tPriority() === p" (click)="tPriority.set($any(p))">{{ p === 'low' ? 'Low' : p === 'normal' ? 'Normal' : 'Urgent' }}</button>
+          }
+        </div>
+      </div>
+    </div>
+
+    @if (tCategory() === 'fraud') {
+      <div class="callout danger" animate.enter="anim-fade-in">
+        <nx-icon name="shield-alert" [size]="18" />
+        <div>
+          While you wait, <a routerLink="/app/cards" [queryParams]="{ freeze: 1 }" (click)="ticketOpen.set(false)">freeze your cards</a> or call
+          <strong class="num">{{ support.phone }}</strong>. Never share your OTP or PIN.
+        </div>
+      </div>
+    }
+
+    <label class="field">
+      <span class="label">Subject</span>
+      <input class="input" maxlength="80" placeholder="e.g. UPI payment failed but money was debited" [value]="tSubject()" (input)="setField(tSubject, $event)" [class.invalid]="!!ticketErr('subject')" />
+      @if (ticketErr('subject'); as e) {
+        <span class="error"><nx-icon name="circle-alert" [size]="13" /> {{ e }}</span>
+      }
+    </label>
+
+    <label class="field">
+      <span class="label">Describe the problem</span>
+      <textarea class="textarea" rows="4" maxlength="800" placeholder="What happened, when, and what you expected instead." [value]="tDescription()" (input)="setField(tDescription, $event)" [class.invalid]="!!ticketErr('description')"></textarea>
+      @if (ticketErr('description'); as e) {
+        <span class="error"><nx-icon name="circle-alert" [size]="13" /> {{ e }}</span>
+      } @else {
+        <span class="hint">{{ tDescription().length }}/800 · Don’t include your PIN, OTP or full card number.</span>
+      }
+    </label>
+
+    <label class="field">
+      <span class="label">Transaction reference <span class="opt">Optional</span></span>
+      <input class="input num" maxlength="24" placeholder="e.g. NXA4815162342" [value]="tReference()" (input)="setField(tReference, $event)" [class.invalid]="!!ticketErr('reference')" />
+      @if (ticketErr('reference'); as e) {
+        <span class="error"><nx-icon name="circle-alert" [size]="13" /> {{ e }}</span>
+      } @else {
+        <span class="hint">Find it in the transaction details or on your receipt.</span>
+      }
+    </label>
+  </form>
+  <div modal-footer class="ticket-foot">
+    <button class="btn btn-ghost" (click)="ticketOpen.set(false)">Cancel</button>
+    <button class="btn btn-primary" (click)="submitTicket()" [disabled]="busy()">
+      @if (busy()) {
+        <span class="spinner"></span> Sending…
+      } @else {
+        <nx-icon name="send" [size]="16" /> Submit ticket
+      }
+    </button>
+  </div>
+</nx-modal>

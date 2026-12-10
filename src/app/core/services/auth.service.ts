@@ -54,6 +54,23 @@ export class AuthService {
     });
   }
 
+  /**
+   * The MPIN payments are checked against: the one set in Settings → Security, else the demo PIN.
+   * Read fresh each time so a change in Settings applies at once. A real backend verifies it server-side.
+   */
+  currentPin(): string {
+    return this.storage.get<{ pin?: string | null } | null>('settings:security', null)?.pin ?? DEMO_CREDENTIALS.pin;
+  }
+
+  checkPin(pin: string): boolean {
+    return pin === this.currentPin();
+  }
+
+  /** Text for the "Demo PIN: …" hints next to PIN pads. */
+  pinHint(): string {
+    return this.currentPin() === DEMO_CREDENTIALS.pin ? DEMO_CREDENTIALS.pin : 'the MPIN you set in Settings';
+  }
+
   /** Used by the register flow to stop duplicate sign-ups early. */
   emailExists(email: string): boolean {
     const e = email.trim().toLowerCase();

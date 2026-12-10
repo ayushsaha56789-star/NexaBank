@@ -40,7 +40,8 @@ export class BankStore {
   readonly budgets = signal<Partial<Record<CategoryId, number>>>({});
 
   /** Privacy mode blurs every amount in the UI (persisted). */
-  readonly privacy = inject(StorageService).persisted<boolean>('privacy', false);
+  private readonly storage = inject(StorageService);
+  readonly privacy = this.storage.persisted<boolean>('privacy', false);
 
   // ── Derived state ──
   readonly fullName = computed(() => {
@@ -212,9 +213,23 @@ export class BankStore {
     await this.api.setBudgets(next);
   }
 
+  /**
+   * Adds an in-app notification, unless the user turned that alert type (or the in-app channel)
+   * off in Settings → Notifications. Security and info alerts are always delivered.
+   */
   async notify(n: Omit<AppNotification, 'id' | 'time' | 'read'>): Promise<void> {
+    if (!this.wantsNotification(n.kind)) return;
     const full = await this.api.addNotification(n);
     this.notifications.update((l) => [full, ...l]);
+  }
+
+  private wantsNotification(kind: AppNotification['kind']): boolean {
+    if (kind === 'security' || kind === 'info') return true;
+    const prefs = this.storage.get<{ kinds?: Record<string, boolean>; channels?: { push?: boolean } } | null>('settings:notifications', null);
+    if (!prefs) return true;
+    if (prefs.channels?.push === false) return false;
+    const key = { credit: 'credit', debit: 'debit', reminder: 'reminders', offer: 'offers' }[kind];
+    return prefs.kinds?.[key] !== false;
   }
 
   async markRead(ids?: string[]): Promise<void> {

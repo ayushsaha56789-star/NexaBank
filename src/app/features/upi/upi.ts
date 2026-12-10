@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, injec
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BankingError } from '../../core/api/mock-banking.api';
 import { Payee, Transaction, UpiContact } from '../../core/models/banking.models';
-import { DEMO_CREDENTIALS } from '../../core/services/auth.service';
+import { AuthService } from '../../core/services/auth.service';
 import { BankStore } from '../../core/services/bank.store';
 import { StorageService } from '../../core/services/storage.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -74,7 +74,11 @@ export default class UpiPage {
   private readonly router = inject(Router);
   private readonly storage = inject(StorageService);
 
-  protected readonly demoPin = DEMO_CREDENTIALS.pin;
+  private readonly auth = inject(AuthService);
+  /** The PIN shown in the demo hint: 1234, or a pointer to the one set in Settings. */
+  protected get demoPin(): string {
+    return this.auth.pinHint();
+  }
   protected readonly quickAmounts = [100, 200, 500, 1000, 2000];
   protected readonly topupAmounts = [500, 1000, 2000];
   protected readonly limits = { perTxn: PER_TXN_LIMIT, daily: DAILY_LIMIT, liteMax: LITE_WALLET_MAX, litePinFree: LITE_PIN_FREE };
@@ -333,7 +337,7 @@ export default class UpiPage {
   }
 
   protected async onPin(pin: string): Promise<void> {
-    if (pin !== this.demoPin) {
+    if (!this.auth.checkPin(pin)) {
       this.pinTries.update((n) => n + 1);
       const left = 3 - this.pinTries();
       this.pad()?.reject();

@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { IFSC_BANKS } from '../../core/data/mock-data';
 import { Payee, Transaction, TransferRequest } from '../../core/models/banking.models';
-import { DEMO_CREDENTIALS } from '../../core/services/auth.service';
+import { AuthService } from '../../core/services/auth.service';
 import { BankStore } from '../../core/services/bank.store';
 import { ToastService } from '../../core/services/toast.service';
 import { TooltipDirective } from '../../shared/directives/tooltip.directive';
@@ -55,7 +55,11 @@ export default class TransfersPage {
   private readonly router = inject(Router);
 
   protected readonly modes = MODES;
-  protected readonly demoPin = DEMO_CREDENTIALS.pin;
+  private readonly auth = inject(AuthService);
+  /** The PIN shown in the demo hint: 1234, or a pointer to the one set in Settings. */
+  protected get demoPin(): string {
+    return this.auth.pinHint();
+  }
   protected readonly stepNames = ['Recipient', 'Amount', 'Review', 'Verify', 'Done'];
   private readonly pad = viewChild(PinPad);
 
@@ -208,7 +212,7 @@ export default class TransfersPage {
   }
 
   protected async onPin(pin: string): Promise<void> {
-    if (pin !== DEMO_CREDENTIALS.pin) {
+    if (!this.auth.checkPin(pin)) {
       this.attempts.update((n) => n + 1);
       const left = 3 - this.attempts();
       this.pad()?.reject();
