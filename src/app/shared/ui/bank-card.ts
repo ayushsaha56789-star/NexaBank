@@ -5,6 +5,34 @@ import { Icon } from './icon';
 let chipSeq = 0;
 
 /** Photoreal-ish payment card with 3D tilt, glare, flip and freeze states. */
+/** Luhn checksum: true when the number would pass a real card-number check. */
+function passesLuhn(num: string): boolean {
+  let sum = 0;
+  for (let i = 0; i < num.length; i++) {
+    let d = Number(num[num.length - 1 - i]);
+    if (i % 2 === 1) d = d * 2 > 9 ? d * 2 - 9 : d * 2;
+    sum += d;
+  }
+  return sum % 10 === 0;
+}
+
+/**
+ * Deterministic 16-digit demo number derived from the card's last 4 digits.
+ * It is forced to FAIL the Luhn check, so it can never be a valid real card number.
+ */
+export function demoCardNumber(c: Pick<BankCard, 'network' | 'last4'>): string {
+  const prefix = c.network === 'visa' ? '4' : c.network === 'rupay' ? '6' : '5';
+  let seed = Number(c.last4);
+  const middle = Array.from({ length: 11 }, () => ((seed = (seed * 9301 + 49297) % 233280), seed % 10));
+  let num = prefix + middle.join('') + c.last4;
+  if (passesLuhn(num)) {
+    // Changing any single digit always changes the Luhn sum, so this breaks validity.
+    middle[10] = (middle[10] + 1) % 10;
+    num = prefix + middle.join('') + c.last4;
+  }
+  return num;
+}
+
 @Component({
   selector: 'nx-bank-card',
   imports: [Icon],
@@ -100,10 +128,8 @@ export class BankCardVisual {
   protected readonly groups = computed(() => {
     const c = this.card();
     if (!this.revealed()) return ['••••', '••••', '••••', c.last4];
-    const prefix = c.network === 'visa' ? '4' : c.network === 'rupay' ? '6' : '5';
-    let seed = Number(c.last4);
-    const digits = prefix + Array.from({ length: 11 }, () => ((seed = (seed * 9301 + 49297) % 233280), seed % 10)).join('');
-    return [digits.slice(0, 4), digits.slice(4, 8), digits.slice(8, 12), c.last4];
+    const n = demoCardNumber(c);
+    return [n.slice(0, 4), n.slice(4, 8), n.slice(8, 12), n.slice(12)];
   });
 
   onMove(e: PointerEvent): void {

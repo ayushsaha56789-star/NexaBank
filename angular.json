@@ -53,6 +53,8 @@
               }
             ],
             "styles": [
+              "@fontsource-variable/inter/wght.css",
+              "@fontsource-variable/manrope/wght.css",
               "src/styles.scss"
             ],
             "stylePreprocessorOptions": {

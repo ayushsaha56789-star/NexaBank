@@ -232,7 +232,7 @@ export default class AccountsPage {
   protected readonly quickAmounts = [1000, 5000, 10000, 25000];
 
   constructor() {
-    // Deep links: ?account=<id>, ?txn=<id>, ?add=1
+    // Deep links: ?account=<id>, ?txn=<id>, ?add=1, ?q=<search>, ?category=<id>
     effect(() => {
       const ready = this.store.ready();
       const params = this.route.snapshot.queryParamMap;
@@ -249,7 +249,15 @@ export default class AccountsPage {
           }
         }
         if (params.get('add')) this.openAdd();
-        if (acc || txnId || params.get('add')) {
+        const q = params.get('q');
+        const cat = params.get('category');
+        if (q) this.query.set(q.slice(0, 60));
+        if (cat && cat in CATEGORIES) {
+          this.category.set(cat as CategoryId);
+          this.filtersOpen.set(true);
+        }
+        if (q || (cat && cat in CATEGORIES)) this.range.set('all');
+        if (acc || txnId || params.get('add') || q || cat) {
           this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
         }
       });

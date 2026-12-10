@@ -1,0 +1,41 @@
+.legend .sw {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+}
+.legend .sw.dash {
+  background: repeating-linear-gradient(90deg, var(--text-3) 0 4px, transparent 4px 7px);
+}
+.line.prev {
+  stroke: var(--series-other);
+  stroke-width: 2;
+}
+.budget {
+  stroke: var(--text-3);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+.budget-label {
+  fill: var(--text-2);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.dot.today {
+  animation: pulse-dot 2.4s var(--ease) infinite;
+}
+@keyframes pulse-dot {
+  50% {
+    stroke-width: 5;
+  }
+}
+.tip-diff {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--hairline);
+  font-weight: 600;
+  color: var(--pos);
+  &.up {
+    color: var(--neg);
+  }
+}

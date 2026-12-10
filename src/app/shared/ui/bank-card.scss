@@ -127,7 +127,7 @@
 .number {
   display: flex;
   gap: 4.5%;
-  font: 600 clamp(15px, 4.6cqw, 20px) / 1 'Inter', monospace;
+  font: 600 clamp(15px, 4.6cqw, 20px) / 1 var(--font-sans);
   letter-spacing: 0.08em;
   margin: 6% 0 5%;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
@@ -158,11 +158,11 @@
   margin-left: auto;
 }
 .visa {
-  font: italic 900 22px/1 'Inter', sans-serif;
+  font: italic 900 22px/1 var(--font-sans);
   letter-spacing: -0.02em;
 }
 .rupay {
-  font: italic 800 17px/1 'Inter', sans-serif;
+  font: italic 800 17px/1 var(--font-sans);
   i {
     color: #f97316;
     font-style: normal;

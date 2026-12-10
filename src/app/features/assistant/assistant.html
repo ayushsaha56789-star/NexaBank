@@ -1,0 +1,240 @@
+<div class="page ai-page">
+  <header class="page-head">
+    <div>
+      <h1 class="page-title">Nexa AI <span class="badge brand beta">Demo</span></h1>
+      <p class="page-sub">Ask about your balances, spending, bills and goals in plain words.</p>
+    </div>
+    <div class="head-actions">
+      <button class="btn btn-secondary" (click)="newChat()" [disabled]="!chat().length && !busy()"><nx-icon name="plus" [size]="18" /> New chat</button>
+    </div>
+  </header>
+
+  <div class="ai-layout">
+    <section class="card chat" aria-label="Chat with Nexa">
+      <div class="chat-scroll" #scroller (scroll)="onScroll()" role="log" [attr.aria-busy]="busy()">
+        @if (!chat().length && !thinking()) {
+          <div class="hero" animate.enter="anim-fade-up">
+            <div class="hero-orb"><nx-icon name="sparkles" [size]="30" /></div>
+            <h2 class="hero-title">Hi {{ firstName() }}, I'm <span class="gradient-text">Nexa</span></h2>
+            <p class="hero-sub">Your money assistant. I look at your accounts, cards, bills and goals and answer in seconds.</p>
+            <div class="hero-grid">
+              @for (c of heroCards; track c.q) {
+                <button class="hero-card" (click)="ask(c.q)">
+                  <span class="icon-tile sm"><nx-icon [name]="c.icon" [size]="16" /></span>
+                  <span class="hc-text">
+                    <span class="hc-title">{{ c.title }}</span>
+                    <span class="hc-q">{{ c.q }}</span>
+                  </span>
+                  <nx-icon class="hc-go" name="arrow-up-right" [size]="16" />
+                </button>
+              }
+            </div>
+            <p class="privacy-line"><nx-icon name="lock" [size]="13" /> Demo assistant · runs in your browser on sample data · nothing is sent to a server</p>
+          </div>
+        } @else {
+          <ol class="msgs">
+            @for (v of views(); track v.msg.id) {
+              @if (v.msg.role === 'user') {
+                <li class="msg user" animate.enter="anim-fade-up">
+                  <div class="bubble">{{ v.msg.text }}</div>
+                </li>
+              } @else {
+                <li class="msg nexa" animate.enter="anim-fade-in">
+                  <span class="avatar" aria-hidden="true"><nx-icon name="sparkles" [size]="16" /></span>
+                  <div class="body">
+                    <span class="sr-only">Nexa says:</span>
+                    @for (b of v.blocks; track $index) {
+                      @switch (b.kind) {
+                        @case ('text') {
+                          <p class="b-text">
+                            @for (s of b.segs; track $index) {
+                              <span [class.strong]="s.b">{{ s.t }}</span>
+                            }
+                            @if (v.streaming && $last) {<span class="caret" aria-hidden="true"></span>}
+                          </p>
+                        }
+                        @case ('note') {
+                          <p class="callout b-note" [class.brand]="b.tone === 'info'" [class.warn]="b.tone === 'warn'" [class.success]="b.tone === 'success'" [class.danger]="b.tone === 'danger'">
+                            <nx-icon [name]="b.tone === 'warn' ? 'triangle-alert' : b.tone === 'danger' ? 'circle-alert' : b.tone === 'success' ? 'circle-check' : 'info'" [size]="16" />
+                            <span>
+                              @for (s of b.segs; track $index) {
+                                <span [class.strong]="s.b">{{ s.t }}</span>
+                              }
+                            </span>
+                          </p>
+                        }
+                        @case ('steps') {
+                          <ol class="b-steps">
+                            @for (step of b.items; track $index) {
+                              <li>
+                                <span class="step-n">{{ $index + 1 }}</span>
+                                <span>
+                                  @for (s of step; track $index) {
+                                    <span [class.strong]="s.b">{{ s.t }}</span>
+                                  }
+                                </span>
+                              </li>
+                            }
+                          </ol>
+                        }
+                        @case ('stats') {
+                          <div class="b-stats">
+                            @for (s of b.items; track s.label) {
+                              <div class="stat">
+                                <span class="stat-label">{{ s.label }}</span>
+                                <span class="stat-value num" [class.pos]="s.tone === 'pos'" [class.neg]="s.tone === 'neg'">{{ s.value }}</span>
+                              </div>
+                            }
+                          </div>
+                        }
+                        @case ('bars') {
+                          <div class="b-bars">
+                            @for (r of b.items; track r.label) {
+                              <div class="bar-row">
+                                <div class="bar-top">
+                                  <span class="bar-label truncate">{{ r.label }}</span>
+                                  <span class="bar-value num">{{ r.value }}</span>
+                                </div>
+                                <div class="bar-track"><span class="bar-fill" [attr.data-tone]="r.tone ?? 'brand'" [style.width.%]="r.pct"></span></div>
+                                @if (r.meta) {
+                                  <span class="bar-meta">{{ r.meta }}</span>
+                                }
+                              </div>
+                            }
+                          </div>
+                        }
+                        @case ('list') {
+                          <ul class="b-list">
+                            @for (it of b.items; track $index) {
+                              <li>
+                                @if (it.link) {
+                                  <button class="li-row clickable" (click)="open(it.link)">
+                                    <span class="icon-tile sm" [attr.data-tone]="it.tone ?? null"><nx-icon [name]="it.icon" [size]="16" /></span>
+                                    <span class="li-text">
+                                      <span class="li-title">{{ it.title }}</span>
+                                      <span class="li-meta">{{ it.meta }}</span>
+                                    </span>
+                                    @if (it.value) {
+                                      <span class="li-value num" [class.pos]="it.tone === 'pos'" [class.neg]="it.tone === 'neg'">{{ it.value }}</span>
+                                    }
+                                    <nx-icon class="li-go" name="chevron-right" [size]="16" />
+                                  </button>
+                                } @else {
+                                  <div class="li-row">
+                                    <span class="icon-tile sm" [attr.data-tone]="it.tone ?? null"><nx-icon [name]="it.icon" [size]="16" /></span>
+                                    <span class="li-text">
+                                      <span class="li-title">{{ it.title }}</span>
+                                      <span class="li-meta">{{ it.meta }}</span>
+                                    </span>
+                                    @if (it.value) {
+                                      <span class="li-value num" [class.pos]="it.tone === 'pos'" [class.neg]="it.tone === 'neg'">{{ it.value }}</span>
+                                    }
+                                  </div>
+                                }
+                              </li>
+                            }
+                          </ul>
+                        }
+                      }
+                    }
+
+                    @if (v.complete) {
+                      @if (v.msg.cut !== undefined) {
+                        <p class="stopped"><nx-icon name="circle-x" [size]="13" /> Response stopped</p>
+                      }
+                      @if (v.msg.answer!.actions.length) {
+                        <div class="actions-row">
+                          @for (a of v.msg.answer!.actions; track a.label) {
+                            <button class="btn btn-sm" [class.btn-primary]="a.primary" [class.btn-secondary]="!a.primary" (click)="run(a)">
+                              <nx-icon [name]="a.icon" [size]="15" /> {{ a.label }}
+                            </button>
+                          }
+                        </div>
+                      }
+                      <div class="tools">
+                        <span class="time">{{ v.msg.at | date: 'h:mm a' }}</span>
+                        <button class="icon-btn sm" (click)="copy(v.msg)" aria-label="Copy answer" title="Copy"><nx-icon name="copy" [size]="14" /></button>
+                        <button class="icon-btn sm" [class.on]="v.msg.feedback === 'up'" (click)="rate(v.msg, 'up')" aria-label="Helpful" [attr.aria-pressed]="v.msg.feedback === 'up'" title="Helpful">
+                          <nx-icon name="thumbs-up" [size]="14" />
+                        </button>
+                        <button class="icon-btn sm" [class.on]="v.msg.feedback === 'down'" (click)="rate(v.msg, 'down')" aria-label="Not helpful" [attr.aria-pressed]="v.msg.feedback === 'down'" title="Not helpful">
+                          <nx-icon name="thumbs-down" [size]="14" />
+                        </button>
+                      </div>
+                      @if (v.msg.id === lastNexaId() && !busy() && v.msg.answer!.followUps.length) {
+                        <div class="follow" animate.enter="anim-fade-in">
+                          @for (f of v.msg.answer!.followUps; track f) {
+                            <button class="chip" (click)="ask(f)"><nx-icon name="sparkles" [size]="13" /> {{ f }}</button>
+                          }
+                        </div>
+                      }
+                    }
+                  </div>
+                </li>
+              }
+            }
+            @if (thinking()) {
+              <li class="msg nexa" animate.enter="anim-fade-in">
+                <span class="avatar" aria-hidden="true"><nx-icon name="sparkles" [size]="16" /></span>
+                <div class="typing" role="status">
+                  <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  Checking your accounts…
+                </div>
+              </li>
+            }
+          </ol>
+        }
+      </div>
+
+      <form class="composer" (submit)="$event.preventDefault(); send()">
+        <div class="composer-box">
+          <textarea
+            #input
+            class="composer-input"
+            rows="1"
+            placeholder="Ask Nexa about your money…"
+            aria-label="Message Nexa"
+            maxlength="400"
+            [value]="draft()"
+            (input)="onInput($event)"
+            (keydown)="onKeydown($event)"
+          ></textarea>
+          @if (busy()) {
+            <button type="button" class="send stop" (click)="stop()" aria-label="Stop response" title="Stop"><span class="stop-square"></span></button>
+          } @else {
+            <button type="submit" class="send" [disabled]="!draft().trim()" aria-label="Send" title="Send"><nx-icon name="send-horizontal" [size]="18" /></button>
+          }
+        </div>
+        <p class="composer-hint">
+          <span class="hide-sm"><span class="kbd">Enter</span> to send · <span class="kbd">Shift</span> + <span class="kbd">Enter</span> for a new line · </span>
+          Nexa can make mistakes. It never moves money without your confirmation.
+        </p>
+      </form>
+    </section>
+
+    <aside class="ai-side">
+      <div class="card side-card topics-card">
+        <h3 class="side-title"><nx-icon name="lightbulb" [size]="16" /> Try asking</h3>
+        @for (t of topics; track t.label) {
+          <div class="topic">
+            <span class="topic-label"><nx-icon [name]="t.icon" [size]="14" /> {{ t.label }}</span>
+            @for (q of t.qs; track q) {
+              <button class="topic-q" (click)="ask(q)">{{ q }}</button>
+            }
+          </div>
+        }
+      </div>
+      <div class="card side-card privacy">
+        <span class="icon-tile"><nx-icon name="shield-check" [size]="18" /></span>
+        <div>
+          <h3 class="side-title">Private by design</h3>
+          <p>
+            Nexa is a <strong>demo assistant</strong>. It runs entirely in your browser using the sample data in this app. Nothing you type is sent to a server or an AI service,
+            and it can’t move money on its own.
+          </p>
+          <p>Your chat is saved on this device only. Use <strong>New chat</strong> to clear it.</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
