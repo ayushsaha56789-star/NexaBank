@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>NexaBank — Project Guide (plain-language)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="report.css" />
+<style>
+  body { font-size: 10pt; line-height: 1.55; }
+  p, li { font-size: 10pt; }
+  .lead { font-size: 11pt; max-width: none; }
+  h3 { font-size: 13pt; }
+  .feat { display: grid; grid-template-columns: 92mm 1fr; gap: 6mm; align-items: center; margin: 0 0 5.5mm; break-inside: avoid; }
+  .feat figure { margin: 0; border: 1px solid var(--line); border-radius: 3mm; overflow: hidden; box-shadow: 0 2mm 6mm -3mm rgba(20,21,43,.25); }
+  .feat img { display: block; width: 100%; }
+  .feat h3 { margin: 0 0 1.5mm; }
+  .feat p { margin-bottom: 1.5mm; font-size: 9.6pt; }
+  .feat ul { margin: 0 0 2mm; font-size: 9.4pt; }
+  .feat li { font-size: 9.4pt; margin: 0.4mm 0; }
+  .say { font-size: 9pt; color: #4b33b8; background: #f6f3ff; border-left: 2.5px solid var(--brand); padding: 1.6mm 3mm; border-radius: 0 2mm 2mm 0; }
+  .say b { color: #4b33b8; }
+  .tag { display: inline-block; font: 700 7pt/1 Inter, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--brand); margin-bottom: 1.5mm; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3.5mm; margin: 3mm 0 5mm; }
+  .stat { border: 1px solid var(--line); border-radius: 3.5mm; padding: 3.5mm 4mm; break-inside: avoid; }
+  .stat .v { font: 800 18pt/1.1 Manrope, sans-serif; color: var(--ink); }
+  .stat .k { font-size: 8.4pt; color: var(--ink-3); margin-top: 1mm; line-height: 1.35; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .side-card { border-radius: 4mm; padding: 5mm 5.5mm; break-inside: avoid; }
+  .side-card h3 { margin: 0 0 2mm; }
+  .side-card.front { background: linear-gradient(140deg, rgba(124,77,255,.10), rgba(47,128,237,.07)); border: 1px solid #d9d2fb; }
+  .side-card.back { background: var(--soft); border: 1px dashed #c2c4d6; }
+  .side-card .big { font-size: 26pt; line-height: 1; margin-bottom: 2mm; }
+  .layers { display: grid; gap: 0.8mm; margin: 2mm 0 3mm; }
+  .layer { display: grid; grid-template-columns: 9mm 48mm 1fr; gap: 4mm; align-items: center; border: 1px solid var(--line); border-radius: 3mm; padding: 2.2mm 4mm; break-inside: avoid; }
+  .layer .n { width: 9mm; height: 9mm; border-radius: 2.4mm; display: grid; place-items: center; color: #fff; font: 800 10pt Manrope, sans-serif; background: var(--grad); }
+  .layer .t { font: 700 10.5pt Manrope, sans-serif; }
+  .layer .t small { display: block; font: 400 8pt Inter, sans-serif; color: var(--ink-3); }
+  .layer .d { font-size: 9.4pt; color: var(--ink-2); }
+  .layer.split { grid-template-columns: 9mm 48mm 1fr 1fr; }
+  .layer .opt { border-radius: 2.5mm; padding: 2.2mm 3mm; font-size: 9pt; }
+  .layer .opt.now { background: var(--pos-t); color: #05674f; }
+  .layer .opt.later { background: var(--plan-t); color: var(--plan); border: 1px dashed #c2c4d6; }
+  .down { text-align: center; color: var(--ink-3); font-size: 8pt; line-height: .8; }
+  .phones { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; margin: 3mm 0 4mm; }
+  .phones figure { margin: 0; }
+  .phones img { display: block; width: 100%; border: 1px solid var(--line); border-radius: 4mm; box-shadow: 0 2mm 6mm -3mm rgba(20,21,43,.25); }
+  .phones figcaption, .wide figcaption { font-size: 8.4pt; color: var(--ink-3); text-align: center; margin-top: 1.5mm; }
+  .wide { margin: 0 0 4mm; }
+  .wide img { display: block; width: 100%; border: 1px solid var(--line); border-radius: 3mm; }
+  .steps { counter-reset: s; list-style: none; padding: 0; margin: 2mm 0 4mm; }
+  .steps > li { counter-increment: s; position: relative; padding: 1.8mm 4mm 1.8mm 14mm; border: 1px solid var(--line); border-radius: 3mm; margin: 0 0 1.5mm; break-inside: avoid; font-size: 9.4pt; line-height: 1.45; }
+  .steps > li::before { content: counter(s); position: absolute; left: 3.3mm; top: 1.9mm; width: 7mm; height: 7mm; border-radius: 2mm; background: var(--grad); color: #fff; display: grid; place-items: center; font: 800 9.5pt Manrope, sans-serif; }
+  .steps > li b { display: block; color: var(--ink); }
+  .steps .time { float: right; font-size: 8pt; color: var(--ink-3); font-weight: 600; }
+  .qa { border: 1px solid var(--line); border-radius: 3mm; padding: 2.1mm 4mm; margin: 0 0 1.7mm; break-inside: avoid; }
+  .qa .q { font: 700 10pt Manrope, sans-serif; color: var(--ink); margin-bottom: 0.6mm; }
+  .qa .q::before { content: 'Q '; color: var(--brand); }
+  .qa p { margin: 0; font-size: 9.3pt; line-height: 1.45; }
+  dl.gl { display: grid; grid-template-columns: 36mm 1fr; margin: 2mm 0; border: 1px solid var(--line); border-radius: 3mm; overflow: hidden; }
+  dl.gl dt, dl.gl dd { margin: 0; padding: 2.1mm 3.5mm; border-bottom: 1px solid var(--line); break-inside: avoid; }
+  dl.gl dt { font-weight: 700; color: var(--ink); background: var(--soft); font-size: 9.4pt; }
+  dl.gl dd { font-size: 9.4pt; color: var(--ink-2); }
+  dl.gl dt:nth-last-of-type(1), dl.gl dd:last-of-type { border-bottom: 0; }
+  .cred { font: 600 9.2pt/1.55 'Cascadia Mono', Consolas, monospace; background: #0f1024; color: #e6e7ff; border-radius: 3mm; padding: 3.5mm 4.5mm; margin: 2mm 0 4mm; display: grid; grid-template-columns: 30mm 1fr; }
+  .cred span { color: #8b8fb8; }
+  .link { font: 600 9.5pt 'Cascadia Mono', Consolas, monospace; color: #3a2f8f; word-break: break-all; }
+  td.st { white-space: nowrap; }
+  table.tight td { padding: 1.3mm 3mm; font-size: 9pt; line-height: 1.4; }
+  .toc { columns: 2; column-gap: 8mm; list-style: none; padding: 0; margin: 2mm 0 0; }
+  .toc li { break-inside: avoid; padding: 1.6mm 0; border-bottom: 1px solid var(--line); font-size: 9.6pt; display: flex; gap: 3mm; }
+  .toc li span { font: 800 9.6pt Manrope, sans-serif; color: var(--brand); width: 6mm; }
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<section class="cover">
+  <div class="brand">
+    <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19V5l14 14V5"/></svg></div>
+    NexaBank
+  </div>
+  <h1>The complete<br/><span>project guide</span></h1>
+  <p class="sub">What we built, how it works, and how to explain it, all in plain words. Read it in about 20 minutes. It includes a 5-minute demo script and answers to the questions you are most likely to be asked.</p>
+  <div class="cover-stats">
+    <div class="cover-stat"><div class="k">Screens built</div><div class="v">15</div></div>
+    <div class="cover-stat"><div class="k">Phases done</div><div class="v">11 of 12</div></div>
+    <div class="cover-stat"><div class="k">Pages checked</div><div class="v">120</div></div>
+    <div class="cover-stat"><div class="k">Issues open</div><div class="v">0</div></div>
+  </div>
+  <div class="cover-progress">
+    <div class="bar"><span style="width:92%"></span></div>
+    <div class="cover-meta"><span>Frontend complete · backend planned for later · 92% overall</span><span>14 December 2026</span></div>
+  </div>
+</section>
+
+<!-- ============ 1. ONE PAGE ============ -->
+<section class="section">
+  <div class="eyebrow">Start here</div>
+  <h2>The whole project on one page</h2>
+  <p class="lead"><b>NexaBank is a modern online banking website for India.</b> A customer can sign in, see their money, send money, pay with UPI, pay bills, manage cards, save towards goals, see where their money goes, and ask an AI assistant questions. All amounts are in rupees (₹).</p>
+
+  <div class="stats">
+    <div class="stat"><div class="v">15</div><div class="k">screens, from the home page to Settings</div></div>
+    <div class="stat"><div class="v">11 / 12</div><div class="k">phases finished; only the backend is left</div></div>
+    <div class="stat"><div class="v">2</div><div class="k">looks: light and dark mode</div></div>
+    <div class="stat"><div class="v">4</div><div class="k">screen sizes: desktop, laptop, tablet, phone</div></div>
+  </div>
+
+  <div class="two">
+    <div class="card">
+      <h4>✅ What is finished</h4>
+      <ul>
+        <li>The <b>whole customer-facing app</b>: every screen, button and flow.</li>
+        <li>It works on <b>phone, tablet and computer</b>, in light and dark mode.</li>
+        <li>It runs on <b>realistic demo data</b>: a fictional customer with 6 months of transactions.</li>
+        <li>It was <b>fully tested</b>: 120 screenshots checked, with 0 issues left.</li>
+        <li>It is <b>ready to connect to a real server</b> by changing one setting.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>⏳ What is left (planned for later)</h4>
+      <ul>
+        <li>The <b>backend</b>: the server and database that would hold real customer accounts.</li>
+        <li>It will be built with <b>Java Spring Boot</b> (the server) and <b>MySQL</b> (the database).</li>
+        <li>The app side of that connection is <b>already written</b>. Only the server itself is missing.</li>
+        <li>We decided to <b>start the backend later</b>, when you give the go-ahead.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout" style="margin-top:5mm">
+    <b>The 30-second version for your head:</b><br/>
+    “We have built the complete front end of a modern digital bank called NexaBank: 15 screens covering accounts, transfers, UPI, bills, cards, savings, spending analytics, an AI assistant, a help centre and settings. It works on mobile and desktop, in light and dark mode, and has been fully tested. Right now it runs on realistic demo data. The next step is the backend, a Spring Boot server with a MySQL database, and the app is already prepared to plug into it.”
+  </div>
+
+  <h3>What is inside this guide</h3>
+  <ol class="toc">
+    <li><span>1</span>The whole project on one page</li>
+    <li><span>2</span>The one idea to understand: frontend vs backend</li>
+    <li><span>3</span>A tour of the app, screen by screen</li>
+    <li><span>4</span>Works on every screen</li>
+    <li><span>5</span>How it was built, in simple words</li>
+    <li><span>6</span>The 12 phases of work</li>
+    <li><span>7</span>Quality: how we know it works</li>
+    <li><span>8</span>A 5-minute demo script</li>
+    <li><span>9</span>Questions your head may ask</li>
+    <li><span>10</span>Words you will hear (glossary)</li>
+    <li><span>11</span>What comes next, and links</li>
+  </ol>
+</section>
+
+<!-- ============ 2. FRONTEND VS BACKEND ============ -->
+<section class="section">
+  <div class="eyebrow">The key idea</div>
+  <h2>Frontend vs backend, explained with a restaurant</h2>
+  <p class="lead">Every banking app has two halves. Think of a restaurant: there is the <b>dining room</b> that guests see, and the <b>kitchen</b> where the real work is stored and done. We have built the dining room completely.</p>
+
+  <div class="two">
+    <div class="side-card front">
+      <div class="big">🍽️</div>
+      <h3>Frontend = the dining room <span class="badge done">Built</span></h3>
+      <p>Everything the customer <b>sees and touches</b>: the screens, buttons, forms, charts, colours and animations.</p>
+      <ul>
+        <li>Runs in the customer’s web browser.</li>
+        <li>Built with <b>Angular</b>, Google’s framework for large web apps.</li>
+        <li>This is the part NexaBank has finished.</li>
+      </ul>
+    </div>
+    <div class="side-card back">
+      <div class="big">👨‍🍳</div>
+      <h3>Backend = the kitchen <span class="badge todo">Later</span></h3>
+      <p>The part customers <b>never see</b>. It stores real accounts and balances, checks passwords and PINs, and actually moves money.</p>
+      <ul>
+        <li>Runs on a server, with a database.</li>
+        <li>Will be built with <b>Java Spring Boot</b> and <b>MySQL</b>.</li>
+        <li>Planned for later.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>So how does the app work today without a kitchen?</h3>
+  <p>We built a <b>“pretend kitchen”</b> inside the app. It is a small piece of code that behaves exactly like a real server: it answers requests, waits a moment as a real network would, and remembers changes. The data is saved in the browser itself (this is called <b>LocalStorage</b>).</p>
+  <ul>
+    <li>When you send ₹500, the balance really goes down, a transaction appears, and a receipt is shown.</li>
+    <li>Refresh the page and your changes are still there.</li>
+    <li>No real money moves, and no data leaves the computer.</li>
+  </ul>
+
+  <div class="callout">
+    <b>Why build it this way?</b> The design and every customer journey can be shown, tested and approved <b>before</b> spending effort on the server. When the backend is ready, we <b>swap the pretend kitchen for the real one</b> by changing one setting. None of the 15 screens needs to be rewritten.
+  </div>
+
+  <div class="flow" style="justify-content:center">
+    <div class="node">Customer<small>uses the screens</small></div><span class="arr">→</span>
+    <div class="node hl">NexaBank app<small>the frontend (done)</small></div><span class="arr">→</span>
+    <div class="node">One connection point<small>“BankingApi”</small></div><span class="arr">→</span>
+    <div style="display:grid;gap:1.5mm"><div class="node" style="background:var(--pos-t)">Demo data today<small>inside the browser</small></div>
+    <div class="node" style="border-style:dashed">Real server later<small>Spring Boot + MySQL</small></div></div>
+  </div>
+</section>
+
+<!-- ============ 3. TOUR ============ -->
+<section class="section">
+  <div class="eyebrow">Screen by screen</div>
+  <h2>A tour of the app</h2>
+  <p class="lead">Here is every part of NexaBank. Each one shows what the customer can do, plus one line you can use when explaining it.</p>
+
+  <div class="feat">
+    <figure><img src="../assets/guide/g-landing.jpg" alt="NexaBank home page" /></figure>
+    <div>
+      <span class="tag">Home page</span>
+      <h3>The front door</h3>
+      <p>The public website a visitor sees first.</p>
+      <ul>
+        <li>Features, security, customer reviews, pricing plans, FAQ.</li>
+        <li>“Open free account” and “Try the live demo” buttons.</li>
+      </ul>
+      <div class="say"><b>Say:</b> “It’s the marketing page that turns visitors into customers.”</div>
+    </div>
+  </div>
+
+  <div class="feat">
+    <figure><img src="../assets/guide/g-login.jpg" alt="Sign-in screen" /></figure>
+    <div>
+      <span class="tag">Sign in &amp; register</span>
+      <h3>Safe sign-in with OTP</h3>
+      <ul>
+        <li>Email and password, then a <b>6-digit OTP</b>, as with real banks.</li>
+        <li>New users register in 4 steps, with a password-strength meter.</li>
+        <li>One click on “Try the demo account” to explore.</li>
+      </ul>
+      <div class="say"><b>Say:</b> “Two-step sign-in, the same pattern Indian banks use.”</div>
+    </div>
+  </div>
+
+  <div class="feat">
+    <figure><img src="../assets/guide/g-tour.jpg" alt="Guided product tour" /></figure>
+    <div>
+      <span class="tag">First-time help</span>
+      <h3>Welcome flow and guided tour</h3>
+      <ul>
+        <li>New users choose light or dark mode and English or Hindi.</li>
+        <li>A <b>7-step spotlight tour</b> points out the key parts of the screen.</li>
+        <li>A getting-started checklist ticks itself off as they use the app.</li>
+      </ul>
+      <div class="say"><b>Say:</b> “A first-time user can reach their first transfer without any help.”</div>
+    </div>
+  </div>
+
+  <div class="feat">
+    <figure><img src="../assets/guide/g-dashboard.jpg" alt="Dashboard" /></figure>
+    <div>
+      <span class="tag">Dashboard</span>
+      <h3>Everything at a glance</h3>
+      <ul>
+        <li>Total balance, with a <b>privacy button</b> that blurs all amounts.</li>
+        <li>Quick actions: send, UPI, scan QR, pay bills, add money, cards.</li>
+        <li>Income vs spending charts, recent transactions, upcoming bills and savings goals.</li>
+      </ul>
+      <div class="say"><b>Say:</b> “The home screen after sign-in. Everything updates live after each payment.”</div>
+    </div>
+  </div>
+
+  <div class="feat">
+    <figure><img src="../assets/guide/g-accounts.jpg" alt="Accounts" /></figure>
+    <div>
+      <span class="tag">Accounts</span>
+      <h3>Accounts and statements</h3>
+      <ul>
+        <li>Savings and salary accounts, plus a Fixed Deposit view.</li>
+        <li>Full transaction history with search and filters.</li>
+        <li>Download a statement as a spreadsheet (CSV) and view receipts.</li>
+      </ul>
+      <div class="say"><b>Say:</b> “The customer’s passbook, but searchable.”</div>
+    </div>
+  </div>
+
+  <div class="feat">
+    <figure><img src="../assets/guide/g-transfer-review.jpg" alt="Transfer review step" /></figure>
+    <div>
+      <span class="tag">Transfers</span>
+      <h3>Send money to any bank</h3>
+      <ul>
+        <li>A guided <b>5-step flow</b>: who → how much → review → enter MPIN → receipt.</li>
+        <li>Choose IMPS, NEFT or RTGS, with limits and timings explained.</li>
+        <li>Add new payees with IFSC lookup; stops you if the balance is too low.</li>
+      </ul>
+      <div class="say"><b>Say:</b> “Bank transfer made simple, with a review step to prevent mistakes.”</div>
+    </div>
+  </div>
+
+  <div class="feat">
+    <figure><img src="../assets/guide/g-upi.jpg" alt="UPI payments" /></figure>
+    <div>
+      <span class="tag">UPI</span>
+      <h3>UPI payments</h3>
+      <ul>
+        <li>Your own UPI ID and QR code to receive money.</li>
+        <li>Pay a UPI ID or contact, scan a QR code, or request money.</li>
+        <li>UPI PIN pad, UPI Lite for small payments, and a receipt for every payment.</li>
+      </ul>
+      <div class="say"><b>Say:</b> “Everything people expect from Google Pay or PhonePe, built in.”</div>
+    </div>
+  </div>
+
+  <div class="feat">
+    <figure><img src="../assets/guide/g-bills.jpg" alt="Bill payments" /></figure>
+    <div>
+      <span class="tag">Bills</span>
+      <h3>Bills and recharges</h3>
+      <ul>
+        <li>Electricity, broadband, DTH, gas, water, insurance, FASTag, credit card and more.</li>
+        <li>Saved billers marked due or overdue, with AutoPay switches.</li>
+        <li>Fetch a bill, pay it, get a receipt. Mobile recharge too.</li>
+      </ul>
+      <div class="say"><b>Say:</b> “Never miss a bill: it shows what’s due and can pay automatically.”</div>
+    </div>
+  </div>
+
+  <div class="feat">
+    <figure><img src="../assets/guide/g-cards.jpg" alt="Cards" /></figure>
+    <div>
+      <span class="tag">Cards</span>
+      <h3>Debit and credit cards</h3>
+      <ul>
+        <li>Realistic cards that tilt and flip. Number and CVV are shown only after confirming.</li>
+        <li><b>Freeze</b> a card instantly; turn online, international, tap-to-pay and ATM use on or off.</li>
+        <li>Set a daily limit, block a lost card, and pay the credit card bill.</li>
+      </ul>
+      <div class="say"><b>Say:</b> “The customer is in full control of their cards, with no call centre needed.”</div>
+    </div>
+  </div>
+
+  <div class="feat">
+    <figure><img src="../assets/guide/g-savings.jpg" alt="Savings and goals" /></figure>
+    <div>
+      <span class="tag">Savings</span>
+      <h3>Savings goals and Fixed Deposits</h3>
+      <ul>
+        <li>Goals such as “New MacBook” or “Emergency fund”, with progress rings.</li>
+        <li>Add money to a goal; automatic round-up saving rules.</li>
+        <li>FD calculator with sliders, and “Open FD” in a few taps.</li>
+      </ul>
+      <div class="say"><b>Say:</b> “It helps customers save, not just spend.”</div>
+    </div>
+  </div>
+
+  <div class="feat">
+    <figure><img src="../assets/guide/g-analytics.jpg" alt="Analytics" /></figure>
+    <div>
+      <span class="tag">Analytics</span>
+      <h3>Where the money goes</h3>
+      <ul>
+        <li>This month, last month, 3 months or 6 months.</li>
+        <li>Income vs spending, spending by category, top merchants.</li>
+        <li>Monthly budgets per category, and plain-English insights.</li>
+      </ul>
+      <div class="say"><b>Say:</b> “It turns transactions into simple advice, such as ‘food spending is up 12%’.”</div>
+    </div>
+  </div>
+
+  <div class="feat">
+    <figure><img src="../assets/guide/g-ai.jpg" alt="Nexa AI assistant" /></figure>
+    <div>
+      <span class="tag">Nexa AI</span>
+      <h3>An assistant you can chat with</h3>
+      <ul>
+        <li>Ask “How much did I spend on food?” or “Which bills are due?”</li>
+        <li>Answers <b>28 kinds of question</b> using the customer’s own data.</li>
+        <li>Answers include buttons that jump straight to the right screen.</li>
+      </ul>
+      <div class="say"><b>Say:</b> “A chat assistant that knows your account. Today it is rule-based; a real AI can be plugged in later.”</div>
+    </div>
+  </div>
+
+  <div class="feat">
+    <figure><img src="../assets/guide/g-help.jpg" alt="Help Center" /></figure>
+    <div>
+      <span class="tag">Help Center</span>
+      <h3>Self-service help</h3>
+      <ul>
+        <li>15 searchable FAQs in 6 topics, and 8 step-by-step guides.</li>
+        <li>Chat, call or email options, a support-ticket form and a <b>“report fraud”</b> card.</li>
+        <li>Banking terms (IFSC, NEFT, MPIN…) explained in tooltips across the app.</li>
+      </ul>
+      <div class="say"><b>Say:</b> “Customers can solve most problems themselves.”</div>
+    </div>
+  </div>
+
+  <div class="feat">
+    <figure><img src="../assets/guide/g-settings.jpg" alt="Settings" /></figure>
+    <div>
+      <span class="tag">Settings</span>
+      <h3>Profile, security and preferences</h3>
+      <ul>
+        <li>Edit profile; choose theme and language (English / हिन्दी).</li>
+        <li>Change MPIN, two-step login, fingerprint login, signed-in devices.</li>
+        <li>Notification choices, privacy mode, and “Download my data”.</li>
+      </ul>
+      <div class="say"><b>Say:</b> “The customer controls their own security and privacy.”</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. EVERY SCREEN ============ -->
+<section class="section">
+  <div class="eyebrow">Responsive design</div>
+  <h2>Works on every screen</h2>
+  <p class="lead">“Responsive” means the same app rearranges itself to fit any screen. There is no separate mobile version to maintain. On a phone, the side menu becomes a bottom tab bar.</p>
+
+  <div class="phones">
+    <figure><img src="../assets/guide/g-phone-dashboard-light.jpg" alt="Dashboard on a phone" /><figcaption>Dashboard · phone</figcaption></figure>
+    <figure><img src="../assets/guide/g-phone-transfers-light.jpg" alt="Transfers on a phone" /><figcaption>Transfers · phone</figcaption></figure>
+    <figure><img src="../assets/guide/g-phone-analytics-dark.jpg" alt="Analytics on a phone in dark mode" /><figcaption>Analytics · phone, dark</figcaption></figure>
+    <figure><img src="../assets/guide/g-phone-help-light.jpg" alt="Help Center on a phone" /><figcaption>Help Center · phone</figcaption></figure>
+  </div>
+
+  <figure class="wide"><img src="../assets/guide/g-widths.jpg" alt="Dashboard at four screen widths" /><figcaption>The same dashboard at four widths: large desktop, laptop, tablet and phone</figcaption></figure>
+
+  <div class="two">
+    <figure class="wide"><img src="../assets/guide/g-dashboard-dark.jpg" alt="Dashboard in dark mode" style="border-radius:3mm" /><figcaption>Dark mode: every screen has a matching dark design</figcaption></figure>
+    <figure class="wide"><img src="../assets/guide/g-otp.jpg" alt="OTP screen in dark mode" style="border-radius:3mm" /><figcaption>Sign-in OTP step, dark mode</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============ 5. HOW IT WAS BUILT ============ -->
+<section class="section">
+  <div class="eyebrow">Behind the scenes</div>
+  <h2>How it was built, in simple words</h2>
+  <p class="lead">You don’t need to be technical to explain this. The app is built in <b>layers</b>, like floors of a building. Each layer has one job, and talks only to the layer below it.</p>
+
+  <div class="layers">
+    <div class="layer"><div class="n">1</div><div class="t">Screens<small>what you see</small></div><div class="d">The 15 pages: dashboard, transfers, cards and the rest. They only display information and react to clicks.</div></div>
+    <div class="down">↓</div>
+    <div class="layer"><div class="n">2</div><div class="t">The app’s memory<small>“BankStore”</small></div><div class="d">Holds the balances, transactions and cards in one place. When something changes, every screen updates instantly.</div></div>
+    <div class="down">↓</div>
+    <div class="layer"><div class="n">3</div><div class="t">One connection point<small>“BankingApi”</small></div><div class="d">The single door through which all data comes and goes. Screens never fetch data on their own.</div></div>
+    <div class="down">↓</div>
+    <div class="layer split"><div class="n">4</div><div class="t">Where data lives<small>switch with one setting</small></div><div class="opt now"><b>Today:</b> demo data in the browser</div><div class="opt later"><b>Later:</b> Spring Boot server + MySQL database</div></div>
+  </div>
+
+  <div class="callout"><b>Why this matters:</b> because there is only one connection point, moving to the real backend means changing <b>one setting</b>, not rewriting the app. That part of the work is already done and tested.</div>
+
+  <h3>The tools we used</h3>
+  <table class="tight">
+    <tr><th>Tool</th><th>What it is, in simple words</th><th>Why we chose it</th></tr>
+    <tr><td>Angular 22</td><td>Google’s framework for building large web apps. It is the latest version.</td><td>Used by banks and large companies; well structured for big projects</td></tr>
+    <tr><td>TypeScript</td><td>The programming language: JavaScript with extra safety checks</td><td>Catches mistakes before the app runs</td></tr>
+    <tr><td>SCSS design tokens</td><td>All colours, sizes and fonts are kept in one place</td><td>Changing the brand look is quick, and light and dark mode come for free</td></tr>
+    <tr><td>Our own charts</td><td>Charts drawn by our own code, with no chart library</td><td>Lighter, faster, and they match the design exactly</td></tr>
+    <tr><td>Lucide icons</td><td>A free, open-source icon set</td><td>Clean, consistent icons with no licence cost</td></tr>
+    <tr><td>LocalStorage</td><td>A small storage area inside the browser</td><td>Keeps demo data and preferences after a page refresh</td></tr>
+    <tr><td>Spring Boot + MySQL <span class="badge todo">later</span></td><td>Java server and database for the real backend</td><td>An industry standard for banking systems</td></tr>
+  </table>
+  <p style="font-size:9pt">Every tool used is <b>free and open source</b>; there are no licence fees. The fonts are bundled with the app, so it does not depend on any outside service. In total, the app is about <b>34,000 lines</b> of code and design.</p>
+</section>
+
+<!-- ============ 6. PHASES ============ -->
+<section class="section">
+  <div class="eyebrow">How the work was organised</div>
+  <h2>The 12 phases of work</h2>
+  <p class="lead">The project was split into 12 phases (numbered 0 to 11). Each phase had a clear “done when” test, a PDF report, and was saved to GitHub before the next one started.</p>
+  <table>
+    <tr><th style="width:9mm">#</th><th style="width:48mm">Phase</th><th>What it means, in plain words</th><th style="width:22mm">Status</th></tr>
+    <tr><td>0</td><td>Foundation</td><td>Set up the empty project, folders and fonts, like laying the foundation of a house.</td><td class="st"><span class="badge done">Done</span></td></tr>
+    <tr><td>1</td><td>Design system &amp; core</td><td>Chose the colours, fonts and dark/light themes; built the app’s memory and the demo data (6 months of transactions).</td><td class="st"><span class="badge done">Done</span></td></tr>
+    <tr><td>2</td><td>UI building blocks</td><td>Built reusable parts: buttons, pop-ups, bank card, charts, rupee formatting (₹1,25,000 and lakh/crore).</td><td class="st"><span class="badge done">Done</span></td></tr>
+    <tr><td>3</td><td>Public screens</td><td>Home page, sign-in with OTP, and 4-step registration.</td><td class="st"><span class="badge done">Done</span></td></tr>
+    <tr><td>4</td><td>App frame &amp; navigation</td><td>Side menu, top bar, notifications, search (Ctrl + K), and the phone bottom bar.</td><td class="st"><span class="badge done">Done</span></td></tr>
+    <tr><td>5</td><td>Dashboard</td><td>The home screen after sign-in: balance, quick actions, charts, bills, goals.</td><td class="st"><span class="badge done">Done</span></td></tr>
+    <tr><td>6</td><td>Money movement</td><td>Accounts, bank transfers, UPI, and bill payments. Each one really changes the balance and gives a receipt.</td><td class="st"><span class="badge done">Done</span></td></tr>
+    <tr><td>7</td><td>Cards &amp; savings</td><td>Card controls (freeze, limits, block) and savings goals with Fixed Deposits.</td><td class="st"><span class="badge done">Done</span></td></tr>
+    <tr><td>8</td><td>Analytics &amp; Nexa AI</td><td>Spending charts, budgets and insights, plus the chat assistant (28 question types).</td><td class="st"><span class="badge done">Done</span></td></tr>
+    <tr><td>9</td><td>Onboarding, help, settings</td><td>Welcome flow and tour, Help Center, and the full Settings page.</td><td class="st"><span class="badge done">Done</span></td></tr>
+    <tr><td>10</td><td>Quality &amp; polish</td><td>Tested every page in both themes at 4 sizes, fixed every problem found, and checked accessibility.</td><td class="st"><span class="badge done">Done</span></td></tr>
+    <tr><td>11</td><td>Backend connection</td><td><b>App side done</b> (the connection code is ready). <b>Server side planned for later</b>: Spring Boot + MySQL.</td><td class="st"><span class="badge wip">Part done</span></td></tr>
+  </table>
+  <div class="cover-progress" style="margin-top:2mm">
+    <div class="bar" style="background:var(--line)"><span style="width:92%"></span></div>
+    <div class="cover-meta" style="color:var(--ink-3)"><span>11 of 12 phases complete</span><span>92%</span></div>
+  </div>
+  <p style="margin-top:4mm">Every phase has its own detailed PDF report in the <code>docs/reports</code> folder, if your head wants more depth on any part.</p>
+</section>
+
+<!-- ============ 7. QUALITY ============ -->
+<section class="section">
+  <div class="eyebrow">Proof that it works</div>
+  <h2>Quality: how we know it works</h2>
+  <p class="lead">Phase 10 was dedicated to testing and polishing. Here is what was checked, in numbers.</p>
+
+  <div class="stats">
+    <div class="stat"><div class="v">120</div><div class="k">screenshots checked: 15 pages × 2 themes × 4 sizes</div></div>
+    <div class="stat"><div class="v">0</div><div class="k">errors, layout problems or unlabeled buttons left</div></div>
+    <div class="stat"><div class="v">106 kB</div><div class="k">first download: the app opens fast, even on mobile data</div></div>
+    <div class="stat"><div class="v">AA</div><div class="k">meets the WCAG accessibility standard for text contrast</div></div>
+  </div>
+
+  <div class="two">
+    <div class="card">
+      <h4>Real customer journeys, clicked through end to end</h4>
+      <ul>
+        <li>Sign in with the demo account and OTP.</li>
+        <li>Send ₹500 with the MPIN, then confirm the new balance in the account history.</li>
+        <li>Freeze and unfreeze a card.</li>
+        <li>Move through the app using only the keyboard.</li>
+        <li>Search with Ctrl + K, then close with Escape.</li>
+        <li>Sign out, and confirm the app is locked again.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Problems found and fixed in testing</h4>
+      <ul>
+        <li>The transfers page was too wide on phones. Fixed.</li>
+        <li>The placeholder “page not found” screen became a proper, helpful 404 page.</li>
+        <li>Light grey text was made darker so everyone can read it.</li>
+        <li>Wording was made consistent (“MPIN” everywhere, FD minimum ₹10,000).</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Built in from the start</h3>
+  <div class="grid3 compact">
+    <div class="card"><h4>♿ Accessible</h4><p>Works with the keyboard and screen readers, shows visible focus outlines, and turns animation down for people who prefer less motion.</p></div>
+    <div class="card"><h4>⚡ Fast</h4><p>Each screen loads only when it is opened (“lazy loading”), so the first visit is quick.</p></div>
+    <div class="card"><h4>🔒 Private by design</h4><p>A privacy button blurs all amounts. In the demo, no data ever leaves the browser.</p></div>
+    <div class="card"><h4>🌗 Two themes</h4><p>Light, dark, or follow the phone’s setting, with a smooth animated switch.</p></div>
+    <div class="card"><h4>🇮🇳 Made for India</h4><p>Rupees with Indian grouping (₹1,25,000), lakh and crore, UPI, IFSC, IMPS/NEFT/RTGS, and English or Hindi.</p></div>
+    <div class="card"><h4>📱 Responsive</h4><p>One app for phone, tablet and desktop, checked at 390, 768, 1024 and 1440 pixels wide.</p></div>
+  </div>
+</section>
+
+<!-- ============ 8. DEMO SCRIPT ============ -->
+<section class="section">
+  <div class="eyebrow">Show, don’t tell</div>
+  <h2>A 5-minute demo script</h2>
+  <p class="lead">Follow these steps to show your head the app. Open the live preview link (on the last page) or run it on your computer.</p>
+
+  <div class="cred">
+    <span>Email</span><div>aarav.sharma@example.com</div>
+    <span>Password</span><div>Nexa@2026</div>
+    <span>OTP</span><div>246810</div>
+    <span>MPIN / PIN</span><div>1234</div>
+  </div>
+  <p style="font-size:9pt;margin-top:-2mm">These are demo details for a fictional customer, Aarav Sharma. They are not a real account. The fastest route is the <b>“Try the demo account”</b> button on the sign-in page.</p>
+
+  <ol class="steps">
+    <li><span class="time">30 sec</span><b>Home page</b>Scroll the public page briefly. Point out that it is a full marketing site, not just an app.</li>
+    <li><span class="time">30 sec</span><b>Sign in with OTP</b>Click “Log in”, use the demo account, and type the OTP. Mention: “two-step sign-in, as real banks use.”</li>
+    <li><span class="time">45 sec</span><b>Dashboard</b>Show the balance, then tap the eye icon to blur every amount (privacy mode). Switch to dark mode with the moon icon.</li>
+    <li><span class="time">1 min</span><b>Send money</b>Go to Transfers, pick a payee, enter ₹500, review, and enter MPIN 1234. Show the receipt, then go back to the Dashboard: the balance has gone down and the transaction is listed.</li>
+    <li><span class="time">30 sec</span><b>Cards</b>Open Cards and freeze the card with one tap. Show the on/off switches for online and international use.</li>
+    <li><span class="time">45 sec</span><b>Analytics and Nexa AI</b>Open Analytics and switch between “This month” and “6M”. Then open Nexa AI and ask “How much did I spend on food?”</li>
+    <li><span class="time">30 sec</span><b>Phone view</b>Make the browser window narrow (or open the link on a phone). Show how the menu moves to the bottom.</li>
+    <li><span class="time">30 sec</span><b>Close</b>“All of this is the finished frontend. Next is the real backend, and the app is already wired to plug into it.”</li>
+  </ol>
+  <div class="callout"><b>Tip:</b> to start the demo fresh, go to <b>Settings → Demo &amp; onboarding → Reset demo data</b>. Everything returns to the original balances.</div>
+</section>
+
+<!-- ============ 9. FAQ ============ -->
+<section class="section">
+  <div class="eyebrow">Be ready</div>
+  <h2>Questions your head may ask</h2>
+  <p class="lead" style="margin-bottom:3mm">Short, honest answers you can give.</p>
+
+  <div class="qa"><div class="q">Is this a real bank? Does it move real money?</div><p>No. It is the complete customer-facing app of a digital bank, running on demo data. No real money moves. Real money needs the backend (the server and database) plus the usual banking approvals and security audits.</p></div>
+  <div class="qa"><div class="q">Is the customer data real?</div><p>No. All people, account numbers and IFSC codes are fictional. Shop names such as Swiggy or Uber appear only to make the demo look realistic.</p></div>
+  <div class="qa"><div class="q">What exactly is finished, and what is left?</div><p>The whole frontend is finished: all 15 screens, both themes and every screen size, fully tested. The app’s connection code for a server is also written. What is left is the server itself: a Spring Boot service with a MySQL database, real sign-in, and checking the MPIN on the server.</p></div>
+  <div class="qa"><div class="q">How long will the backend take?</div><p>We have not estimated it yet. It depends on how much we include in the first version (for example, sign-in and accounts first, then payments). The plan already lists every connection the server needs to provide and the database tables it needs, so it can be estimated quickly once we decide to start.</p></div>
+  <div class="qa"><div class="q">Is it a mobile app?</div><p>It is a responsive website: it works fully in a phone’s browser and adapts to the screen. It can later be packaged as an installable app if needed.</p></div>
+  <div class="qa"><div class="q">Is Nexa AI real artificial intelligence?</div><p>Today it is a rule-based assistant. It understands 28 kinds of question and answers from the customer’s own data, and it runs entirely in the browser, so no data is sent anywhere. When the backend exists, a real AI model can replace it without changing the chat screen.</p></div>
+  <div class="qa"><div class="q">Is it secure?</div><p>In the demo, nothing leaves the browser. Real security (password checking, server-side MPIN checks, sign-in tokens) belongs in the backend. The app is already prepared to send a secure sign-in token with every request and to sign the user out when it expires.</p></div>
+  <div class="qa"><div class="q">Did we pay for any tools or licences?</div><p>No. Everything used (Angular, TypeScript, the Lucide icons and the fonts) is free and open source. The charts are our own code.</p></div>
+  <div class="qa"><div class="q">Can we change the brand colours or name?</div><p>Yes, easily. All colours and fonts live in one design file, so the whole app can be rebranded in one place.</p></div>
+  <div class="qa"><div class="q">Where is the code, and is the work documented?</div><p>The code is on GitHub (link on the last page). There is a project plan, a PDF report for every phase, and this guide.</p></div>
+</section>
+
+<!-- ============ 10. GLOSSARY ============ -->
+<section class="section">
+  <div class="eyebrow">Plain-English dictionary</div>
+  <h2>Words you will hear</h2>
+  <dl class="gl">
+    <dt>Frontend</dt><dd>The part of an app people see and use: screens and buttons. (The dining room.)</dd>
+    <dt>Backend</dt><dd>The hidden part on a server that stores data and does the real work. (The kitchen.)</dd>
+    <dt>API</dt><dd>The agreed way the frontend and backend talk to each other, like a waiter carrying orders between dining room and kitchen.</dd>
+    <dt>Angular</dt><dd>Google’s framework (ready-made toolkit) for building large web apps. NexaBank uses version 22.</dd>
+    <dt>Spring Boot</dt><dd>A popular Java framework for building servers. Planned for the NexaBank backend.</dd>
+    <dt>MySQL</dt><dd>A database: an organised store of tables, such as customers, accounts and transactions.</dd>
+    <dt>Mock / demo data</dt><dd>Realistic but fictional data, used so the app can be shown before the real backend exists.</dd>
+    <dt>LocalStorage</dt><dd>A small storage space inside the web browser where the demo keeps its data.</dd>
+    <dt>Responsive</dt><dd>The layout adjusts itself to fit phones, tablets and computers.</dd>
+    <dt>Dark mode</dt><dd>A darker colour scheme that is easier on the eyes at night.</dd>
+    <dt>Lazy loading</dt><dd>Each screen is downloaded only when it is opened, so the app starts faster.</dd>
+    <dt>Accessibility (WCAG AA)</dt><dd>An international standard that makes apps usable by people with disabilities, for example readable contrast and keyboard use.</dd>
+    <dt>UPI</dt><dd>India’s instant payment system, where you pay to an ID like name@bank or scan a QR code.</dd>
+    <dt>IMPS / NEFT / RTGS</dt><dd>The three ways to send money between Indian banks: IMPS is instant, NEFT is batched, and RTGS is for large amounts (₹2 lakh and above).</dd>
+    <dt>IFSC</dt><dd>An 11-character code that identifies a bank branch, needed to add a payee.</dd>
+    <dt>OTP</dt><dd>One-time password: a 6-digit code used once, to prove it’s really you.</dd>
+    <dt>MPIN</dt><dd>A 4-digit PIN used to approve payments inside the app.</dd>
+    <dt>JWT / token</dt><dd>A digital pass the server gives after sign-in, sent with every request to prove who you are.</dd>
+    <dt>GitHub</dt><dd>An online service that stores the code and the full history of every change.</dd>
+    <dt>Build</dt><dd>Turning the source code into the final, compact files a browser downloads. “Green build” means no errors.</dd>
+  </dl>
+</section>
+
+<!-- ============ 11. NEXT + LINKS ============ -->
+<section class="section">
+  <div class="eyebrow">Looking ahead</div>
+  <h2>What comes next, and links</h2>
+
+  <h3>The backend (planned for later)</h3>
+  <p>When we decide to start, the work is already mapped out in the project plan:</p>
+  <div class="two">
+    <ul class="tasks">
+      <li class="ok">App-side connection code (HttpBankingApi), written and tested</li>
+      <li class="ok">One switch between demo data and the real server</li>
+      <li class="ok">Secure sign-in token sent with every request</li>
+      <li>Spring Boot server with an endpoint for each action (about 15 groups: sign-in, accounts, transfers, bills, cards, goals…)</li>
+    </ul>
+    <ul class="tasks">
+      <li>MySQL database: users, accounts, transactions, payees, cards, billers, goals, deposits, notifications, budgets and an audit log</li>
+      <li>Real sign-in and OTP from the server; MPIN checked on the server</li>
+      <li>Transfers saved safely, so money is never counted twice</li>
+      <li>Switch the setting from “demo” to “server” and test again</li>
+    </ul>
+  </div>
+
+  <h3>Links</h3>
+  <table>
+    <tr><th style="width:42mm">What</th><th>Where</th></tr>
+    <tr><td>Live preview</td><td><a class="link" href="https://claude.ai/artifact/XCehCzZRQQSN3QYHefs6oT" style="text-decoration:none">https://claude.ai/artifact/XCehCzZRQQSN3QYHefs6oT</a><br/><span style="font-size:8.6pt">The working app, updated after every phase. It is private to your account for now, so either present it from your screen or share it from claude.ai first.</span></td></tr>
+    <tr><td>Source code (GitHub)</td><td><a class="link" href="https://github.com/ayushsaha56789-star/bestbankingnet" style="text-decoration:none">https://github.com/ayushsaha56789-star/bestbankingnet</a><br/><span style="font-size:8.6pt">All the code and the full history of changes. The repository is public.</span></td></tr>
+    <tr><td>Project plan</td><td><code>docs/PROJECT_PLAN.md</code> and <code>docs/reports/NexaBank-Project-Plan.pdf</code></td></tr>
+    <tr><td>Phase reports</td><td><code>docs/reports/</code>: one PDF per phase, with screenshots</td></tr>
+  </table>
+
+  <h3>Running it on a computer</h3>
+  <p>Install <b>Node.js</b>, download the code from GitHub, then in the project folder run:</p>
+  <pre class="tree">npm install     <span class="c"># one time: downloads the tools</span>
+npm start       <span class="c"># opens the app at http://localhost:4200</span></pre>
+
+  <div class="callout"><b>In one sentence:</b> NexaBank’s customer-facing app is complete, tested and ready to show; the backend is the next big step, and the app is already prepared for it.</div>
+
+  <div class="foot"><span>NexaBank · Project Guide</span><span>14 December 2026</span></div>
+</section>
+
+</body>
+</html>
