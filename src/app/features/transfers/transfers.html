@@ -38,7 +38,7 @@
             <h2 class="pane-title">Who are you sending to?</h2>
             <div class="input-wrap">
               <nx-icon name="search" [size]="17" />
-              <input class="input" type="search" placeholder="Search payees by name, bank or account" [value]="search()" (input)="search.set($any($event.target).value)" aria-label="Search payees" />
+              <input class="input" type="search" placeholder="Name, bank or account number" [value]="search()" (input)="search.set($any($event.target).value)" aria-label="Search payees" />
             </div>
 
             @if (favourites().length && !search()) {
@@ -222,7 +222,7 @@
         @case (3) {
           <div class="pane verify" animate.enter="anim-fade-up">
             <span class="verify-ico"><nx-icon name="lock-keyhole" [size]="26" /></span>
-            <h2 class="pane-title">Enter your transaction PIN</h2>
+            <h2 class="pane-title">Enter your MPIN</h2>
             <p class="muted center">
               Paying <strong class="text"><nx-money [value]="amount() ?? 0" [animate]="false" [alwaysVisible]="true" /></strong> to {{ payee()?.name }} via {{ mode() }}
             </p>
@@ -232,7 +232,7 @@
             } @else if (authError()) {
               <p class="err center" role="alert"><nx-icon name="circle-alert" [size]="15" /> {{ authError() }}</p>
             }
-            <div class="callout brand demo"><nx-icon name="key-round" [size]="18" /><span>Demo PIN: <strong>{{ demoPin }}</strong>. Never share your real PIN with anyone, including bank staff.</span></div>
+            <div class="callout brand demo"><nx-icon name="key-round" [size]="18" /><span>Demo MPIN: <strong>{{ demoPin }}</strong>. Never share your real PIN with anyone, including bank staff.</span></div>
             <button class="btn btn-ghost btn-sm" (click)="go(2)" [disabled]="verifying()">Cancel</button>
           </div>
         }

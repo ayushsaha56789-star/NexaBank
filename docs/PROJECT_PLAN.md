@@ -234,13 +234,33 @@ Each page clears the link from the address bar once it has acted on it.
 
 **Settings:** profile editing with validation; theme, compact sidebar and language; notification switches, which now control which alerts appear; MPIN change, which cards, transfers and UPI then use; 2FA, biometric and signed-in devices; privacy mode and "Download my data"; tour, checklist and demo-data reset. Security and notification choices are kept in the browser (`settings:security`, `settings:notifications`) until the backend exists.
 
-### Phase 10 — Quality, responsiveness & polish ⏳
+### Phase 10 — Quality, responsiveness & polish ✅
 - Screenshot check of every page in light and dark at 1440, 1024, 768 and 390 px.
 - Click-through check of every major button and interaction.
 - Accessibility: focus rings, labels, keyboard navigation, reduced motion, contrast.
 - Production build with no errors, within budget, and lazy chunks per feature.
 
 **Done when:** a clean `ng build`, no console errors, and every page checked visually.
+
+**Result:**
+- **Sweep:** 15 pages × 2 themes × 4 widths = 120 screenshots. Each was audited for console errors, horizontal overflow, controls without a name and images without alt text. 0 issues.
+- **Smoke test** in a fresh browser profile, all passing:
+  - demo login with OTP;
+  - a ₹500 transfer with MPIN, which then shows in account history with the new balance;
+  - card freeze and unfreeze;
+  - a visible focus ring on every Tab stop;
+  - Ctrl+K and Escape;
+  - logout, after which `/app` is guarded again.
+- **Build:** initial bundle 396 kB raw / 106 kB transferred, every feature in its own lazy chunk, no budget warnings.
+- **Fixes:**
+  - Transfers overflowed at 390 px; the grid column is now `minmax(0, 1fr)`.
+  - The placeholder 404 is replaced by a real page with path echo, dashboard or home, go back, and popular links.
+  - `--text-3` raised to at least 4.5:1 contrast on every surface in both themes (WCAG AA).
+  - Reset demo navigates through the router, so it is safe with any base href.
+  - The FD minimum in help is now ₹10,000, matching the app.
+  - Support copy now says plainly that it's a demo.
+  - The PIN is called "MPIN" everywhere.
+- **Known, harmless:** in `ng serve` only, Angular logs "Transition was skipped" when you navigate twice quickly. It is a dev-mode log; production builds don't show it.
 
 ### Phase 11 — Backend integration (future) ⏳
 **Frontend side ready:** `HttpBankingApi`, `API_CONFIG` (mock/http switch), and a JWT `authInterceptor` are written and compile. The app still runs on the mock by default. Remaining work is the Spring Boot service itself and wiring `AuthService` to `/auth/*`. See section 6.

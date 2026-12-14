@@ -9,7 +9,7 @@ import { HelpTopic } from '../../core/data/help-articles';
 export const SUPPORT = {
   phone: '1800-000-0000',
   email: 'support@nexabank.example',
-  hours: 'Open 24×7, toll-free',
+  hours: 'Sample number · this is a demo',
 } as const;
 
 /** Old or alternative ids that other pages link to → the real article id. */
@@ -36,7 +36,7 @@ export const ARTICLE_STEPS: Record<string, string[]> = {
     'Open Transfers from the sidebar.',
     'Pick a favourite or saved payee — or choose “Add payee” and enter their account number and IFSC.',
     'Enter the amount and check the suggested mode (IMPS, NEFT or RTGS).',
-    'Review the details, then confirm with your 4-digit transaction PIN.',
+    'Review the details, then confirm with your 4-digit MPIN.',
   ],
   'find-upi-id': ['Open UPI from the sidebar.', 'Switch to the “My QR” tab.', 'Copy your UPI ID or download and share your QR code.'],
   'app-tour': ['Open the profile menu in the top-right corner.', 'Choose “Take the tour”.', 'Use Next and Back to move through each stop, or press Esc to leave.'],
@@ -117,7 +117,7 @@ export const HELP_GUIDES: HelpGuide[] = [
       { title: 'Choose who to pay', detail: 'Tap a favourite, search your saved payees, or add a new one.' },
       { title: 'Enter the amount', detail: 'Use a quick amount or type your own. We suggest the fastest mode for it.' },
       { title: 'Review', detail: 'Check the payee, account, mode and charges. Add a note if you like.' },
-      { title: 'Confirm with your PIN', detail: 'Enter your 4-digit transaction PIN. You get a receipt straight away.' },
+      { title: 'Confirm with your MPIN', detail: 'Enter your 4-digit MPIN. You get a receipt straight away.' },
     ],
     action: { label: 'Start a transfer', url: '/app/transfers', icon: 'send' },
     related: ['first-transfer', 'neft-imps', 'failed-payment'],
@@ -282,6 +282,6 @@ export const FRAUD_CHECKLIST = [
   'Freeze your cards right away — you can unfreeze them later.',
   'Don’t share OTPs, PINs or passwords, even with someone claiming to be from NexaBank.',
   'Note the transaction references and the time you noticed.',
-  'Change your login password and transaction PIN.',
+  'Change your login password and MPIN.',
   'Call us or raise a fraud ticket — we respond to these first.',
 ];

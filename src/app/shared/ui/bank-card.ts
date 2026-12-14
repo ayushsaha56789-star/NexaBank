@@ -4,7 +4,6 @@ import { Icon } from './icon';
 
 let chipSeq = 0;
 
-/** Photoreal-ish payment card with 3D tilt, glare, flip and freeze states. */
 /** Luhn checksum: true when the number would pass a real card-number check. */
 function passesLuhn(num: string): boolean {
   let sum = 0;
@@ -33,6 +32,7 @@ export function demoCardNumber(c: Pick<BankCard, 'network' | 'last4'>): string {
   return num;
 }
 
+/** Photoreal-ish payment card with 3D tilt, glare, flip and freeze states. */
 @Component({
   selector: 'nx-bank-card',
   imports: [Icon],

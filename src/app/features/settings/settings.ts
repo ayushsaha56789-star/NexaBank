@@ -566,7 +566,8 @@ export default class SettingsPage {
     this.resetting.set(true);
     DEMO_DATA_KEYS.forEach((k) => this.storage.remove(k));
     // The mock API keeps its database in memory, so reload to start from the fresh seed.
-    setTimeout(() => location.assign('/app/dashboard'), 700);
+    // Navigate through the router (works with any base href or hash routing), then reload.
+    setTimeout(() => void this.router.navigateByUrl('/app/dashboard').then(() => location.reload()), 700);
   }
 
   protected logout(): void {

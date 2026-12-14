@@ -285,7 +285,7 @@ export default class HelpPage {
   protected async copyEmail(): Promise<void> {
     const ok = await copyText(SUPPORT.email);
     if (ok) this.toast.success('Email address copied', SUPPORT.email);
-    else this.toast.info(`Write to ${SUPPORT.email}`, 'We reply within one working day.');
+    else this.toast.info(`Write to ${SUPPORT.email}`, 'Sample address · this is a demo.');
   }
 
   protected restartTour(): void {
@@ -339,8 +339,7 @@ export default class HelpPage {
     this.busy.set(false);
     this.ticketOpen.set(false);
     this.expandedTicket.set(ticket.id);
-    const eta = ticket.priority === 'high' ? 'within 2 hours' : 'within 1 working day';
-    this.toast.success('Ticket raised', `${ticket.id} · We’ll get back to you ${eta}.`);
+    this.toast.success('Ticket raised', `${ticket.id} · Saved on this device. It’s a demo, so no one will reply.`);
     void this.store.notify({ kind: 'info', title: 'Support ticket raised', body: `${ticket.id} · ${ticket.subject}`, link: '/app/help' });
     setTimeout(() => document.getElementById('your-tickets')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
   }

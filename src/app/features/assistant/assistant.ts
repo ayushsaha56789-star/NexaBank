@@ -328,7 +328,7 @@ export default class AssistantPage {
   protected rate(m: ChatMsg, v: 'up' | 'down'): void {
     const next = m.feedback === v ? undefined : v;
     this.chat.update((msgs) => msgs.map((x) => (x.id === m.id ? { ...x, feedback: next } : x)));
-    if (next) this.toast.success('Thanks for the feedback', next === 'up' ? 'Glad that helped.' : 'We’ll use this to make Nexa better.');
+    if (next) this.toast.success('Thanks for the feedback', next === 'up' ? 'Glad that helped.' : 'Noted. Feedback stays on this device in the demo.');
   }
 
   private push(m: ChatMsg): void {

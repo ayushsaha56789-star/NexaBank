@@ -66,9 +66,9 @@ export class AuthService {
     return pin === this.currentPin();
   }
 
-  /** Text for the "Demo PIN: …" hints next to PIN pads. */
+  /** Text for the "Demo MPIN: …" hints next to PIN pads. */
   pinHint(): string {
-    return this.currentPin() === DEMO_CREDENTIALS.pin ? DEMO_CREDENTIALS.pin : 'the MPIN you set in Settings';
+    return this.currentPin() === DEMO_CREDENTIALS.pin ? DEMO_CREDENTIALS.pin : 'the one you set in Settings';
   }
 
   /** Used by the register flow to stop duplicate sign-ups early. */
