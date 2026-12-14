@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>NexaBank — Phase 10 Completion Report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="report.css" />
+<style>
+  .shot { border: 1px solid var(--line); border-radius: 3mm; overflow: hidden; break-inside: avoid; background: #fff; margin: 0; }
+  .shot img { display: block; width: 100%; }
+  .shot figcaption { font-size: 8pt; color: var(--ink-3); padding: 1.6mm 3mm; border-top: 1px solid var(--line); background: var(--soft); }
+  .shots2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin-bottom: 4mm; align-items: start; }
+  .shots3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; margin-bottom: 4mm; align-items: start; }
+  .shot.wide { margin-bottom: 4mm; }
+  .cred { font: 600 9pt/1.6 ui-monospace, Consolas, monospace; }
+  .sw { display: inline-block; width: 3.2mm; height: 3.2mm; border-radius: 1mm; vertical-align: -0.5mm; margin-right: 1.4mm; border: 1px solid rgba(0,0,0,.12); }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  .pass { color: #0f8a5f; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="brand">
+    <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19V5l14 14V5"/></svg></div>
+    NexaBank
+  </div>
+  <h1>Phase 10<br/><span>completion report</span></h1>
+  <p class="sub">Quality and polish are finished. Every page was checked in light and dark at four screen sizes, the main journeys were clicked through end to end, text contrast now meets the accessibility standard, and the last placeholder page is gone.</p>
+  <div class="cover-stats">
+    <div class="cover-stat"><div class="k">Phases done</div><div class="v">11 of 12</div></div>
+    <div class="cover-stat"><div class="k">Screenshots checked</div><div class="v">120</div></div>
+    <div class="cover-stat"><div class="k">Issues left</div><div class="v">0</div></div>
+    <div class="cover-stat"><div class="k">Build</div><div class="v">Green</div></div>
+  </div>
+  <div class="cover-progress">
+    <div class="bar"><span style="width:92%"></span></div>
+    <div class="cover-meta"><span>Overall progress · 92%</span><span>14 December 2026</span></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="eyebrow">01 · Summary</div>
+  <h2>What was delivered</h2>
+  <p class="lead">This phase adds no new features. It makes sure the ones already built hold up: on every screen size, in both themes, with a keyboard, and for people who need stronger contrast.</p>
+
+  <div class="phase">
+    <div class="phase-head"><div class="phase-num">10</div><div><h3>Quality, responsiveness &amp; polish</h3><div class="goal">Production quality on every screen</div></div><span class="badge done">Done</span></div>
+    <div class="phase-body"><div class="cols">
+      <ul class="tasks">
+        <li class="ok"><b>Screenshot sweep:</b> 15 pages × light and dark × 1440, 1024, 768 and 390 px = 120 screenshots</li>
+        <li class="ok"><b>Automatic checks on every screenshot:</b> console errors, a page wider than the screen, buttons or fields without a name, images without alt text</li>
+        <li class="ok"><b>Click-through</b> of the main journeys in a fresh browser (next page)</li>
+        <li class="ok"><b>Accessibility:</b> a visible focus ring on every Tab stop, keyboard shortcuts, reduced motion, and text contrast raised to WCAG AA</li>
+        <li class="ok"><b>Performance:</b> every feature loads as its own chunk; the first download is 106 kB compressed, within budget</li>
+        <li class="ok"><b>Clean production build</b> with no errors or warnings</li>
+        <li class="ok"><b>Tidy-ups from the Phase 8–9 content check</b> (five items, next page)</li>
+      </ul>
+      <div class="side">
+        <h4>Key files</h4>
+        <div class="box"><code>styles/_tokens.scss</code>, <code>features/not-found/not-found.ts</code>, <code>features/transfers/*</code>, <code>features/help/*</code>, <code>features/settings/settings.ts</code></div>
+        <div class="box done-when"><b>Done when</b>A clean <code>ng build</code>, no console errors, and every page checked visually. ✓</div>
+      </div>
+    </div></div>
+  </div>
+
+  <h3>Results</h3>
+  <table>
+    <tr><th>Check</th><th style="width:40%">Result</th></tr>
+    <tr><td>Console errors (120 screenshots)</td><td class="pass">0</td></tr>
+    <tr><td>Pages wider than the screen</td><td class="pass">0 (Transfers fixed at 390 px)</td></tr>
+    <tr><td>Buttons or fields without a name</td><td class="pass">0</td></tr>
+    <tr><td>Images without alt text</td><td class="pass">0</td></tr>
+    <tr><td>Main journeys in a fresh browser</td><td class="pass">6 of 6 pass</td></tr>
+    <tr><td>First download (all pages share it)</td><td>396 kB raw · 106 kB compressed</td></tr>
+  </table>
+</section>
+
+<section class="section">
+  <div class="eyebrow">01 · Summary</div>
+  <h2>Fixes and checks</h2>
+
+  <h3>Fixed in this phase</h3>
+  <div class="grid2 compact">
+    <div class="card"><h4>Transfers on a phone</h4><p>At 390 px the Transfers page was slightly wider than the screen. Its layout column can now shrink (<code>minmax(0, 1fr)</code>), and the payee search hint is shorter.</p></div>
+    <div class="card"><h4>A real "page not found"</h4><p>The placeholder is replaced by a proper page: it shows the address you typed, offers the dashboard (signed in) or home (signed out), "Go back" when there is history, and popular pages. The old placeholder component is deleted.</p></div>
+    <div class="card"><h4>Text contrast</h4><p>The lightest text colour, used in 192 places, was too faint. It now meets the 4.5 : 1 minimum on every background in both themes (table below).</p></div>
+    <div class="card"><h4>Content tidy-ups</h4><p>"MPIN" used everywhere; the FD minimum in Help now matches the app (₹10,000); support details and tickets say plainly that they are a demo; "Reset demo data" works on any web address.</p></div>
+  </div>
+
+  <h3>Contrast of the lightest text</h3>
+  <table>
+    <tr><th>Theme</th><th>Before</th><th>After</th><th class="num">Before</th><th class="num">After</th></tr>
+    <tr><td>Light</td><td><span class="sw" style="background:#8a8eab"></span><code>#8a8eab</code></td><td><span class="sw" style="background:#63678a"></span><code>#63678a</code></td><td class="num">2.8 – 3.2 : 1</td><td class="num pass">4.7 – 5.5 : 1</td></tr>
+    <tr><td>Dark</td><td><span class="sw" style="background:#6d7090"></span><code>#6d7090</code></td><td><span class="sw" style="background:#878aa8"></span><code>#878aa8</code></td><td class="num">3.4 – 4.2 : 1</td><td class="num pass">4.9 – 6.0 : 1</td></tr>
+  </table>
+  <p class="small">Ranges cover every page and card background in that theme. WCAG AA asks for at least 4.5 : 1 for normal text.</p>
+
+  <h3>Journeys clicked through in a fresh browser</h3>
+  <ul>
+    <li>Demo sign-in with the one-time code.</li>
+    <li>₹500 IMPS transfer to Priya with the MPIN. It appears in Accounts, and the balance goes from ₹4,82,350.75 to ₹4,81,850.75.</li>
+    <li>Freeze a card, then unfreeze it.</li>
+    <li>Tab through the page: a visible focus ring on all 25 stops.</li>
+    <li>Ctrl K opens search, and Esc closes it.</li>
+    <li>Log out, after which the app pages ask you to sign in again.</li>
+  </ul>
+  <p class="small">The only message seen was Angular's development-only note "Transition was skipped" when navigating twice very quickly. It does not appear in the production build.</p>
+
+  <div class="callout"><b>Demo login:</b> <span class="cred">aarav.sharma@example.com</span> · password <span class="cred">Nexa@2026</span> · code <span class="cred">246810</span> · MPIN <span class="cred">1234</span>. Or click "Try the live demo" on the landing page.</div>
+</section>
+
+<section class="section">
+  <div class="eyebrow">02 · Screenshots</div>
+  <h2>The sweep: every page checked</h2>
+  <figure class="shot wide"><img src="../assets/phase-10/p10-sweep.png" alt="All 15 pages" /><figcaption>All 15 pages at 1440 px, alternating light and dark. Each was also captured at 1024, 768 and 390 px in both themes.</figcaption></figure>
+  <figure class="shot wide"><img src="../assets/phase-10/p10-widths.png" alt="Dashboard at four widths" /><figcaption>The dashboard at 1440, 1024, 768 and 390 px: the sidebar collapses, cards restack, and the phone gets a bottom bar</figcaption></figure>
+
+  <h2>New "page not found"</h2>
+  <div class="shots2">
+    <figure class="shot"><img src="../assets/phase-10/p10-404-light.png" alt="404 light" /><figcaption>Signed out: back to home, go back, and popular pages</figcaption></figure>
+    <figure class="shot"><img src="../assets/phase-10/p10-404-dark.png" alt="404 dark" /><figcaption>The same page in the dark theme, with its own theme switch</figcaption></figure>
+  </div>
+</section>
+
+<section class="section">
+  <div class="eyebrow">02 · Screenshots</div>
+  <h2>On a phone (390 px)</h2>
+  <div class="shots3">
+    <figure class="shot"><img src="../assets/phase-10/p10-transfers-light-390.png" alt="Transfers on phone" /><figcaption>Transfers now fits the screen</figcaption></figure>
+    <figure class="shot"><img src="../assets/phase-10/p10-transfers-dark-390.png" alt="Transfers dark on phone" /><figcaption>Transfers (dark)</figcaption></figure>
+    <figure class="shot"><img src="../assets/phase-10/p10-404-dark-390.png" alt="404 on phone" /><figcaption>Page not found (dark)</figcaption></figure>
+  </div>
+  <div class="shots3">
+    <figure class="shot"><img src="../assets/phase-10/p10-dashboard-light-390.png" alt="Dashboard on phone" /><figcaption>Dashboard</figcaption></figure>
+    <figure class="shot"><img src="../assets/phase-10/p10-analytics-dark-390.png" alt="Analytics on phone" /><figcaption>Analytics (dark)</figcaption></figure>
+    <figure class="shot"><img src="../assets/phase-10/p10-help-light-390.png" alt="Help on phone" /><figcaption>Help Center</figcaption></figure>
+  </div>
+</section>
+
+<section class="section">
+  <div class="eyebrow">03 · Status</div>
+  <h2>Where the project stands</h2>
+  <table>
+    <tr><th style="width:8%">#</th><th>Phase</th><th style="width:18%">Status</th></tr>
+    <tr><td>0–2</td><td>Foundation, design system, core services, UI kit</td><td><span class="badge done">Done</span></td></tr>
+    <tr><td>3–5</td><td>Public screens · App shell &amp; navigation · Dashboard</td><td><span class="badge done">Done</span></td></tr>
+    <tr><td>6–7</td><td>Money movement · Cards &amp; savings</td><td><span class="badge done">Done</span></td></tr>
+    <tr><td>8–9</td><td>Analytics &amp; Nexa AI · Onboarding, Help Center &amp; Settings</td><td><span class="badge done">Done</span></td></tr>
+    <tr><td>10</td><td>Quality, responsiveness &amp; polish</td><td><span class="badge done">Done</span></td></tr>
+    <tr><td>11</td><td>Backend integration (frontend side ready)</td><td><span class="badge wip">Part done</span></td></tr>
+  </table>
+
+  <h3>How it was checked</h3>
+  <div class="grid2 compact">
+    <div class="card"><h4>Production build</h4><p>The exact committed code was built on its own, outside the working folder: <code>ng build</code> passes with no errors or warnings (14 Dec 2026, 07:59 UTC). First download 395.73 kB raw, 105.89 kB compressed.</p></div>
+    <div class="card"><h4>Content check</h4><p>Every changed source file was read before release. Support details are marked as samples, the demo API mode is still the default, and nothing is sent to an outside server.</p></div>
+  </div>
+
+  <h3>Project links</h3>
+  <table>
+    <tr><th style="width:28%">What</th><th>Where</th></tr>
+    <tr><td>Live preview</td><td><b>claude.ai/artifact/XCehCzZRQQSN3QYHefs6oT</b>. Try any made-up address to see the new "page not found".</td></tr>
+    <tr><td>Source code</td><td><b>github.com/ayushsaha56789-star/bestbankingnet</b></td></tr>
+    <tr><td>Run locally</td><td><code>npm install</code> then <code>npm start -- --port 4300</code>, and open <code>http://localhost:4300</code></td></tr>
+    <tr><td>Other reports</td><td><code>Phase-0-2</code> to <code>Phase-9</code> reports and <code>NexaBank-Project-Plan.pdf</code> in <code>docs/reports/</code></td></tr>
+  </table>
+
+  <div class="callout"><b>Next:</b> Phase 11, backend integration. The frontend side is ready (HTTP API service, one-line switch, sign-in token interceptor). What remains is the Spring Boot + MySQL service itself and connecting sign-in to it. That is server work, outside this Angular project.</div>
+</section>
+
+</body>
+</html>
