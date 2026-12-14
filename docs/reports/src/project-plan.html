@@ -135,13 +135,13 @@
 
   <div class="cover-stats">
     <div class="cover-stat"><div class="k">Phases</div><div class="v">12</div></div>
-    <div class="cover-stat"><div class="k">Completed</div><div class="v">8</div></div>
+    <div class="cover-stat"><div class="k">Completed</div><div class="v">10</div></div>
     <div class="cover-stat"><div class="k">In progress</div><div class="v">2</div></div>
     <div class="cover-stat"><div class="k">Screens</div><div class="v">15</div></div>
   </div>
   <div class="cover-progress">
-    <div class="bar"><span style="width: 67%"></span></div>
-    <div class="cover-meta"><span>Overall progress · 8 of 12 phases complete (67%)</span><span>Version 1.5 · 10 December 2026</span></div>
+    <div class="bar"><span style="width: 83%"></span></div>
+    <div class="cover-meta"><span>Overall progress · 10 of 12 phases complete (83%)</span><span>Version 1.6 · 14 December 2026</span></div>
   </div>
 </section>
 
@@ -268,10 +268,10 @@
     <div class="rm"><div class="n">5</div><div><div class="t">Dashboard</div><div class="d">Balance hero, quick actions, stats, cash flow, spending, bills, goals</div></div><span class="badge done">Done</span></div>
     <div class="rm"><div class="n">6</div><div><div class="t">Money movement</div><div class="d">Accounts &amp; statements, guided transfers, UPI, bill payments</div></div><span class="badge done">Done</span></div>
     <div class="rm"><div class="n">7</div><div><div class="t">Cards &amp; savings</div><div class="d">Card controls, freeze, limits; savings goals, FD calculator</div></div><span class="badge done">Done</span></div>
-    <div class="rm is-wip"><div class="n">8</div><div><div class="t">Analytics &amp; Nexa AI</div><div class="d">Spending analytics, budgets, AI financial assistant</div></div><span class="badge wip">In progress</span></div>
-    <div class="rm is-wip"><div class="n">9</div><div><div class="t">Onboarding, Help &amp; Settings</div><div class="d">Welcome flow, product tour, Help Center, FAQs, settings</div></div><span class="badge wip">In progress</span></div>
-    <div class="rm is-todo"><div class="n">10</div><div><div class="t">Quality &amp; polish</div><div class="d">Visual QA at 4 widths × 2 themes, accessibility, performance</div></div><span class="badge todo">Planned</span></div>
-    <div class="rm is-todo"><div class="n">11</div><div><div class="t">Backend integration</div><div class="d">Spring Boot REST API + MySQL behind the existing contract</div></div><span class="badge todo">Future</span></div>
+    <div class="rm"><div class="n">8</div><div><div class="t">Analytics &amp; Nexa AI</div><div class="d">Spending analytics, budgets, AI financial assistant</div></div><span class="badge done">Done</span></div>
+    <div class="rm"><div class="n">9</div><div><div class="t">Onboarding, Help &amp; Settings</div><div class="d">Welcome flow, product tour, Help Center, FAQs, settings</div></div><span class="badge done">Done</span></div>
+    <div class="rm is-wip"><div class="n">10</div><div><div class="t">Quality &amp; polish</div><div class="d">Visual QA at 4 widths × 2 themes, accessibility, performance</div></div><span class="badge wip">In progress</span></div>
+    <div class="rm is-wip"><div class="n">11</div><div><div class="t">Backend integration</div><div class="d">Spring Boot REST API + MySQL behind the existing contract</div></div><span class="badge wip">Part done</span></div>
   </div>
 </section>
 
@@ -505,67 +505,67 @@
   </div>
 
   <!-- Phase 8 -->
-  <div class="phase is-wip">
-    <div class="phase-head"><div class="phase-num">8</div><div><h3>Analytics &amp; Nexa AI</h3><div class="goal">Goal: help users understand their money and answer their questions.</div></div><span class="badge wip">In progress</span></div>
+  <div class="phase">
+    <div class="phase-head"><div class="phase-num">8</div><div><h3>Analytics &amp; Nexa AI</h3><div class="goal">Goal: help users understand their money and answer their questions.</div></div><span class="badge done">Done</span></div>
     <div class="phase-body"><div class="cols">
       <div>
         <h4>Analytics</h4>
         <ul class="tasks">
-          <li>Period switch (this month / 3 months / 6 months)</li>
-          <li>Income vs expense bars and a category donut</li>
-          <li>Spending pace: this month compared with last month</li>
-          <li>Top merchants; editable budgets per category with progress</li>
-          <li>Written insights ("You spent 18% less on food than last month")</li>
+          <li class="ok">Period switch (this month / last month / 3 months / 6 months)</li>
+          <li class="ok">Income vs expense bars and a category donut</li>
+          <li class="ok">Spending pace: this month compared with last month</li>
+          <li class="ok">Top merchants; editable budgets per category with progress</li>
+          <li class="ok">Written insights comparing each period with the one before</li>
         </ul>
       </div>
       <div>
         <h4>Nexa AI assistant</h4>
         <ul class="tasks">
-          <li>Chat interface with suggestion chips and a typing indicator</li>
-          <li>Streamed answers built from the user's own (mock) data</li>
-          <li>Covers spending, bills, balances, saving tips and how-to questions</li>
-          <li>Answers include action buttons that open the right page</li>
+          <li class="ok">Chat interface with suggestion chips and a typing indicator</li>
+          <li class="ok">Streamed answers built from the user's own (mock) data</li>
+          <li class="ok">Covers spending, bills, balances, saving tips and how-to questions</li>
+          <li class="ok">Answers include action buttons that open the right page</li>
         </ul>
-        <div class="side" style="margin-top:3mm"><div class="box done-when"><b>Done when</b>Charts respond to period changes and the assistant answers at least 10 question types.</div></div>
+        <div class="side" style="margin-top:3mm"><div class="box done-when"><b>Done when</b>Charts respond to period changes and the assistant answers at least 10 question types. ✓ (28)</div></div>
       </div>
     </div></div>
   </div>
 
   <!-- Phase 9 -->
-  <div class="phase is-wip">
-    <div class="phase-head"><div class="phase-num">9</div><div><h3>Onboarding, Help Center &amp; Settings</h3><div class="goal">Goal: a brand-new user never feels lost.</div></div><span class="badge wip">In progress</span></div>
+  <div class="phase">
+    <div class="phase-head"><div class="phase-num">9</div><div><h3>Onboarding, Help Center &amp; Settings</h3><div class="goal">Goal: a brand-new user never feels lost.</div></div><span class="badge done">Done</span></div>
     <div class="phase-body"><div class="cols">
       <div>
         <h4>First-time onboarding</h4>
         <ul class="tasks">
           <li class="ok">Welcome flow: intro → choose theme → choose language → offer the tour</li>
           <li class="ok">Spotlight product tour (7 steps) that resumes if interrupted</li>
-          <li>Getting-started checklist that ticks itself off as tasks are done</li>
-          <li>Tooltips on banking terms: IFSC, IMPS, NEFT, RTGS, MPIN, CVV, and so on</li>
+          <li class="ok">Getting-started checklist that ticks itself off as tasks are done</li>
+          <li class="ok">Tooltips on banking terms: IFSC, IMPS, NEFT, RTGS, MPIN, CVV, and so on</li>
         </ul>
         <h4>Help Center</h4>
         <ul class="tasks">
-          <li>Searchable FAQs by category; step-by-step guides</li>
-          <li>Contact options (chat, call, email), support-ticket form, "report fraud" card</li>
-          <li>Button to restart the tour</li>
+          <li class="ok">Searchable FAQs by category; step-by-step guides</li>
+          <li class="ok">Contact options (chat, call, email), support-ticket form, "report fraud" card</li>
+          <li class="ok">Button to restart the tour</li>
         </ul>
       </div>
       <div>
         <h4>Settings &amp; profile</h4>
         <ul class="tasks">
-          <li>Edit profile; appearance (theme cards); language</li>
-          <li>Notification preferences</li>
-          <li>Security: MPIN, 2FA, biometric, logged-in devices</li>
-          <li>Privacy mode, reset onboarding, reset demo data</li>
+          <li class="ok">Edit profile; appearance (theme cards); language</li>
+          <li class="ok">Notification preferences</li>
+          <li class="ok">Security: MPIN, 2FA, biometric, logged-in devices</li>
+          <li class="ok">Privacy mode, reset onboarding, reset demo data</li>
         </ul>
-        <div class="side" style="margin-top:3mm"><div class="box done-when"><b>Done when</b>A new user is guided from login to their first transfer without outside help.</div></div>
+        <div class="side" style="margin-top:3mm"><div class="box done-when"><b>Done when</b>A new user is guided from login to their first transfer without outside help. ✓</div></div>
       </div>
     </div></div>
   </div>
 
   <!-- Phase 10 -->
-  <div class="phase is-todo">
-    <div class="phase-head"><div class="phase-num">10</div><div><h3>Quality, responsiveness &amp; polish</h3><div class="goal">Goal: production quality on every screen.</div></div><span class="badge todo">Planned</span></div>
+  <div class="phase is-wip">
+    <div class="phase-head"><div class="phase-num">10</div><div><h3>Quality, responsiveness &amp; polish</h3><div class="goal">Goal: production quality on every screen.</div></div><span class="badge wip">In progress</span></div>
     <div class="phase-body"><div class="cols">
       <ul class="tasks">
         <li>Screenshot check of every page in light and dark at 1440, 1024, 768 and 390 px</li>
@@ -579,13 +579,14 @@
   </div>
 
   <!-- Phase 11 -->
-  <div class="phase is-todo">
-    <div class="phase-head"><div class="phase-num">11</div><div><h3>Backend integration (future)</h3><div class="goal">Goal: real data from Spring Boot + MySQL with no UI rewrites.</div></div><span class="badge todo">Future</span></div>
+  <div class="phase is-wip">
+    <div class="phase-head"><div class="phase-num">11</div><div><h3>Backend integration (future)</h3><div class="goal">Goal: real data from Spring Boot + MySQL with no UI rewrites.</div></div><span class="badge wip">Part done</span></div>
     <div class="phase-body"><div class="cols">
       <ul class="tasks">
-        <li>Build <code>HttpBankingApi</code> using Angular's <code>HttpClient</code></li>
-        <li>Change one provider line in <code>app.config.ts</code> to use it</li>
-        <li>Move auth to <code>/api/v1/auth/*</code> with a JWT interceptor and token refresh</li>
+        <li class="ok">Build <code>HttpBankingApi</code> using Angular's <code>HttpClient</code></li>
+        <li class="ok">One setting (<code>API_CONFIG</code>) switches between the demo data and the real API</li>
+        <li class="ok">JWT interceptor that adds the sign-in token to <code>/api/v1</code> requests</li>
+        <li>Move sign-in to <code>/api/v1/auth/*</code> with token refresh</li>
         <li>Spring Boot REST controllers matching the endpoint list (next page)</li>
         <li>MySQL schema with <code>DECIMAL(15,2)</code> money columns</li>
         <li>Transfers inside a single database transaction with row locking</li>
@@ -653,7 +654,7 @@
 
   <div class="callout"><b>Assumptions:</b> All people, account numbers, IFSC codes and references are fictional; merchant names appear only to make the data realistic. A newly registered user sees the demo dataset under their own name, so every screen has data. Hindi covers navigation, the dashboard and common actions; longer content stays in English for now.</div>
 
-  <div class="foot"><span>NexaBank · Project Plan &amp; Phase Breakdown</span><span>v1.5 · 10 Dec 2026</span></div>
+  <div class="foot"><span>NexaBank · Project Plan &amp; Phase Breakdown</span><span>v1.6 · 14 Dec 2026</span></div>
 </section>
 
 </body>
