@@ -1,0 +1,932 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>NexaBank — User Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="report.css" />
+<style>
+  body { font-size: 10pt; line-height: 1.5; }
+  p, li { font-size: 10pt; }
+  .lead { font-size: 11pt; max-width: none; }
+  h3 { font-size: 12.5pt; margin: 0 0 1.6mm; }
+  h2 { margin-bottom: 2mm; }
+  .tag { display: inline-block; font: 700 7pt/1 Inter, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--brand); margin-bottom: 1.2mm; }
+
+  /* a task: steps on the left, picture on the right */
+  .task { display: grid; grid-template-columns: 1fr 60mm; gap: 6mm; align-items: start; margin: 0 0 5mm; break-inside: avoid; }
+  .task.wide { grid-template-columns: 1fr 84mm; }
+  .task.phone { grid-template-columns: 1fr 40mm; }
+  .task.noimg { grid-template-columns: 1fr; }
+  .task figure, .pics figure { margin: 0; }
+  .task img, .pics img { display: block; width: 100%; border: 1px solid var(--line); border-radius: 3mm; box-shadow: 0 2mm 6mm -3mm rgba(20,21,43,.25); }
+  .task.phone img, .pics .ph img { border-radius: 4mm; }
+  figcaption { font-size: 8pt; color: var(--ink-3); text-align: center; margin-top: 1.2mm; line-height: 1.3; }
+  .task figure + figure { margin-top: 3mm; }
+  .where { display: inline-block; font-size: 8.4pt; color: var(--ink-2); background: var(--soft); border: 1px solid var(--line); border-radius: 10mm; padding: .6mm 3mm; margin: 0 0 2mm; }
+  .where b { color: var(--brand); }
+
+  ol.how { counter-reset: s; list-style: none; padding: 0; margin: 0 0 2mm; }
+  ol.how > li { counter-increment: s; position: relative; padding: 0 0 0 8.5mm; margin: 0 0 1.6mm; font-size: 9.5pt; line-height: 1.45; }
+  ol.how > li::before { content: counter(s); position: absolute; left: 0; top: .2mm; width: 5.6mm; height: 5.6mm; border-radius: 1.6mm; background: var(--grad); color: #fff; display: grid; place-items: center; font: 800 8.4pt Manrope, sans-serif; }
+  .btn { display: inline-block; font: 600 8.6pt/1.25 Inter, sans-serif; color: #3a2a9c; background: #efeaff; border: 1px solid #d9d0ff; border-radius: 1.6mm; padding: 0 1.6mm; white-space: nowrap; }
+  .key { display: inline-block; font: 700 8pt/1.3 'Cascadia Mono', Consolas, monospace; border: 1px solid #c9cbdc; border-bottom-width: 2px; border-radius: 1.2mm; padding: 0 1.3mm; background: #fff; color: var(--ink); }
+
+  .tip, .warn, .note { font-size: 8.9pt; line-height: 1.45; border-radius: 0 2mm 2mm 0; padding: 1.6mm 3mm; margin: 1.5mm 0 0; }
+  .tip { background: var(--pos-t); border-left: 2.5px solid #12a37f; color: #064e3b; }
+  .warn { background: #fff5e6; border-left: 2.5px solid #e19100; color: #6b4200; }
+  .note { background: #f6f3ff; border-left: 2.5px solid var(--brand); color: #3d2a9a; }
+  .tip b, .warn b, .note b { color: inherit; }
+
+  .pics { display: grid; gap: 4mm; margin: 2mm 0 4mm; }
+  .pics.c2 { grid-template-columns: 1fr 1fr; }
+  .pics.c3 { grid-template-columns: repeat(3, 1fr); }
+  .pics.c4 { grid-template-columns: repeat(4, 1fr); }
+
+  .cred { font: 600 9.2pt/1.6 'Cascadia Mono', Consolas, monospace; background: #0f1024; color: #e6e7ff; border-radius: 3mm; padding: 3.5mm 4.5mm; margin: 2mm 0 3mm; display: grid; grid-template-columns: 34mm 1fr; }
+  .cred span { color: #8b8fb8; }
+  .link { font: 600 9pt 'Cascadia Mono', Consolas, monospace; color: #3a2f8f; word-break: break-all; text-decoration: none; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .two > .card { break-inside: avoid; }
+  table.tight td, table.tight th { padding: 1.4mm 3mm; font-size: 9pt; line-height: 1.4; vertical-align: top; }
+  .toc { columns: 2; column-gap: 8mm; list-style: none; padding: 0; margin: 2mm 0 0; }
+  .toc li { break-inside: avoid; padding: 1.5mm 0; border-bottom: 1px solid var(--line); font-size: 9.6pt; display: flex; gap: 3mm; }
+  .toc li span { font: 800 9.6pt Manrope, sans-serif; color: var(--brand); width: 6mm; }
+  .qa { border: 1px solid var(--line); border-radius: 3mm; padding: 2mm 4mm; margin: 0 0 1.7mm; break-inside: avoid; }
+  .qa .q { font: 700 9.8pt Manrope, sans-serif; color: var(--ink); margin-bottom: .5mm; }
+  .qa p { margin: 0; font-size: 9.2pt; line-height: 1.45; }
+  .rule { border-top: 1px solid var(--line); margin: 1mm 0 4.5mm; }
+  ul.safe { list-style: none; padding: 0; margin: 0; }
+  ul.safe li { position: relative; padding-left: 7mm; margin: 0 0 1.8mm; font-size: 9.5pt; }
+  ul.safe li::before { content: '✓'; position: absolute; left: 0; top: 0; width: 4.6mm; height: 4.6mm; border-radius: 50%; background: var(--pos-t); color: #05674f; font: 800 7.6pt/4.6mm Inter, sans-serif; text-align: center; }
+  ul.safe.no li::before { content: '✕'; background: #ffe8ea; color: #b4232f; }
+  .section.flow { break-before: auto; }
+  h2, h3, .eyebrow, .where, .tag { break-after: avoid; }
+  .rule { break-after: avoid; }
+  @page { @bottom-left { content: "NexaBank · User Guide"; font: 8pt Inter, sans-serif; color: #8a8ca3; } @bottom-right { content: counter(page); font: 8pt Inter, sans-serif; color: #8a8ca3; } }
+  @page :first { @bottom-left { content: none; } @bottom-right { content: none; } }
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<section class="cover">
+  <div class="brand">
+    <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19V5l14 14V5"/></svg></div>
+    NexaBank
+  </div>
+  <h1>User guide<br/><span>how to use NexaBank</span></h1>
+  <p class="sub">Simple, step-by-step help for everything you can do in the app, from signing in to sending money, paying bills, managing cards and saving. No technical knowledge needed.</p>
+  <div class="cover-stats">
+    <div class="cover-stat"><div class="k">How-to guides</div><div class="v">30+</div></div>
+    <div class="cover-stat"><div class="k">Screens covered</div><div class="v">15</div></div>
+    <div class="cover-stat"><div class="k">Works on</div><div class="v">Phone &amp; PC</div></div>
+    <div class="cover-stat"><div class="k">Real money used</div><div class="v">None</div></div>
+  </div>
+  <div class="cover-progress">
+    <div class="bar"><span style="width:100%"></span></div>
+    <div class="cover-meta"><span>For customers, testers and anyone trying the demo</span><span>December 2026</span></div>
+  </div>
+</section>
+
+<!-- ============ 1. BEFORE YOU START ============ -->
+<section class="section">
+  <div class="eyebrow">Before you start</div>
+  <h2>Welcome to NexaBank</h2>
+  <p class="lead">NexaBank is an online bank you use in a web browser, on a computer or on a phone. With it you can check your money, send money, pay with UPI, pay bills, manage your cards, save towards goals and see where your money goes. All amounts are in rupees (₹).</p>
+
+  <div class="note"><b>This is a demo.</b> No real money moves and no real bank is connected. Everything you see belongs to a made-up customer called <b>Aarav Sharma</b>, so you can try every button safely. Your changes are kept on your own device only.</div>
+
+  <h3 style="margin-top:5mm">Open the app</h3>
+  <div class="two">
+    <div class="card">
+      <h4>💻 On a computer</h4>
+      <p style="margin:0">Open the NexaBank link in Chrome, Edge, Firefox or Safari. The link is on the last page of this guide. The menu sits on the left side of the screen.</p>
+    </div>
+    <div class="card">
+      <h4>📱 On a phone</h4>
+      <p style="margin:0">Open the same link in your phone's browser. The app fits the smaller screen, and the menu moves to a bar along the <b>bottom</b>. Every feature works on the phone too.</p>
+    </div>
+  </div>
+
+  <h3 style="margin-top:5mm">Your demo login</h3>
+  <p style="margin-bottom:1mm">Use these details whenever the app asks. You can also press <span class="btn">Try the demo account</span> on the login screen to fill them in for you.</p>
+  <div class="cred">
+    <span>Email</span><div>aarav.sharma@example.com</div>
+    <span>Password</span><div>Nexa@2026</div>
+    <span>One-time code</span><div>246810</div>
+    <span>MPIN / UPI PIN</span><div>1234</div>
+  </div>
+
+  <h3 style="margin-top:4mm">What is inside this guide</h3>
+  <ol class="toc">
+    <li><span>1</span>Before you start</li>
+    <li><span>2</span>Signing in and getting started</li>
+    <li><span>3</span>Finding your way around</li>
+    <li><span>4</span>Your accounts and transactions</li>
+    <li><span>5</span>Sending money</li>
+    <li><span>6</span>Paying with UPI</li>
+    <li><span>7</span>Bills and recharges</li>
+    <li><span>8</span>Your cards</li>
+    <li><span>9</span>Savings goals and fixed deposits</li>
+    <li><span>10</span>Analytics and budgets</li>
+    <li><span>11</span>Nexa AI, your assistant</li>
+    <li><span>12</span>Help and support</li>
+    <li><span>13</span>Settings</li>
+    <li><span>14</span>Staying safe</li>
+    <li><span>15</span>Common problems</li>
+    <li><span>16</span>Quick reference</li>
+  </ol>
+</section>
+
+<!-- ============ 2. SIGNING IN ============ -->
+<section class="section">
+  <div class="eyebrow">2 · Getting started</div>
+  <h2>Signing in and getting started</h2>
+
+  <div class="task wide">
+    <div>
+      <span class="tag">Sign in</span>
+      <h3>Log in to your account</h3>
+      <ol class="how">
+        <li>On the NexaBank home page, press <span class="btn">Log in</span>.</li>
+        <li>Type your <b>email</b> and <b>password</b>, or just press <span class="btn">Try the demo account</span>.</li>
+        <li>Tick <b>Keep me signed in on this device</b> if this is your own phone or computer.</li>
+        <li>Press <span class="btn">Continue</span>.</li>
+      </ol>
+      <div class="tip"><b>Forgot your password?</b> Press <span class="btn">Forgot password?</span> under the password box and follow the steps.</div>
+    </div>
+    <figure><img src="../assets/guide/g-login.jpg" alt="" /><figcaption>The login screen</figcaption></figure>
+  </div>
+
+  <div class="task wide">
+    <div>
+      <span class="tag">Extra safety</span>
+      <h3>Enter the one-time code</h3>
+      <ol class="how">
+        <li>After your password, the app shows <b>“Verify it’s you”</b> and asks for a 6-digit code.</li>
+        <li>In the demo no SMS is sent. Type <b>246810</b> and press <span class="btn">Verify &amp; sign in</span>.</li>
+        <li>Or press <span class="btn">Fill it in</span>, which enters the code and signs you in. You are now on your Dashboard.</li>
+      </ol>
+      <div class="tip">No code? Wait for the timer (<b>Resend in 0:30</b>), then press <span class="btn">Resend code</span>.</div>
+    </div>
+    <figure><img src="../assets/guide/g-otp.jpg" alt="" /><figcaption>The one-time code screen</figcaption></figure>
+  </div>
+
+  <div class="task noimg">
+    <div>
+      <span class="tag">New customer</span>
+      <h3>Open a new account</h3>
+      <ol class="how">
+        <li>On the login screen press <span class="btn">Open a free account</span> (or <b>Open an account</b> on the home page).</li>
+        <li>Fill in your <b>first and last name, date of birth</b> (you must be 18 or older), <b>email</b>, <b>mobile number</b> and <b>city</b>.</li>
+        <li>Enter the 6-digit code sent to your mobile. In the demo the screen tells you the code.</li>
+        <li>Create a password, type it again to confirm, agree to the Terms &amp; Privacy Policy, and finish. It takes about 2 minutes.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="task wide">
+    <div>
+      <span class="tag">First visit</span>
+      <h3>The welcome steps and the tour</h3>
+      <ol class="how">
+        <li>The first time you sign in, a short <b>welcome</b> appears. Press <span class="btn">Continue</span> to go through it, or <span class="btn">Skip</span>.</li>
+        <li>Next, a <b>guided tour</b> highlights the main parts of the screen one by one.</li>
+        <li>Press <span class="btn">Next</span> and <span class="btn">Back</span>, or use the arrow keys <span class="key">←</span> <span class="key">→</span>. Press <span class="key">Esc</span> to leave.</li>
+      </ol>
+      <div class="tip"><b>Want the tour again?</b> Open the profile menu (your initials, top right) and choose <b>Take the tour</b>.</div>
+    </div>
+    <figure><img src="../assets/user-guide/u-welcome.jpg" alt="" /><figcaption>The welcome screen</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============ 3. FINDING YOUR WAY ============ -->
+<section class="section flow">
+  <div class="rule"></div>
+  <div class="eyebrow">3 · Finding your way</div>
+  <h2>Finding your way around</h2>
+  <p>The <b>Dashboard</b> is your home screen. It shows your total balance, your accounts and cards, quick actions, recent transactions, bills that are due soon and your savings goals.</p>
+  <div class="pics" style="grid-template-columns: 1fr 39mm; align-items:start">
+    <figure><img src="../assets/guide/g-dashboard.jpg" alt="" /><figcaption>The Dashboard on a computer</figcaption></figure>
+    <figure class="ph"><img src="../assets/guide/g-phone-dashboard-light.jpg" alt="" /><figcaption>On a phone</figcaption></figure>
+  </div>
+
+  <table class="tight">
+    <thead><tr><th style="width:44mm">Menu group</th><th>Screens inside it</th></tr></thead>
+    <tbody>
+      <tr><td><b>Overview</b></td><td>Dashboard · Accounts · Analytics</td></tr>
+      <tr><td><b>Payments</b></td><td>Transfers · UPI · Bill Payments</td></tr>
+      <tr><td><b>Products</b></td><td>Cards · Savings &amp; Goals</td></tr>
+      <tr><td><b>Support</b></td><td>Nexa AI · Help Center · Settings</td></tr>
+      <tr><td><b>On a phone</b></td><td>The bottom bar has <b>Home</b>, <b>Pay</b>, <b>Cards</b>, <b>Insights</b> and <b>More</b>. “More” opens the full menu.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="task" style="margin-top:4mm">
+    <div>
+      <span class="tag">Shortcuts</span>
+      <h3>Search anything</h3>
+      <ol class="how">
+        <li>Click the <b>search box</b> at the top, or press <span class="key">Ctrl</span> + <span class="key">K</span> (<span class="key">⌘</span> + <span class="key">K</span> on a Mac).</li>
+        <li>Type a screen (“transfer”), a payee, a biller or a past transaction (“swiggy”).</li>
+        <li>Use the arrow keys and <span class="key">Enter</span> to open a result.</li>
+      </ol>
+      <h3 style="margin-top:3mm">The top bar</h3>
+      <ul style="margin:0; padding-left:5mm">
+        <li style="font-size:9.4pt">🔔 <b>Bell</b>: your notifications (money in, bills due, security alerts).</li>
+        <li style="font-size:9.4pt">☀️ <b>Sun/moon</b>: switch between light and dark mode.</li>
+        <li style="font-size:9.4pt">👤 <b>Your initials</b>: the profile menu with <b>Profile &amp; settings</b>, <b>Hide balances</b>, <b>Take the tour</b> and <b>Log out</b>.</li>
+      </ul>
+    </div>
+    <figure><img src="../assets/user-guide/u-palette.jpg" alt="" /><figcaption>Search with Ctrl + K</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============ 3b. PRIVACY + DARK ============ -->
+<section class="section flow">
+  <div class="task wide">
+    <div>
+      <span class="tag">Privacy</span>
+      <h3>Hide your balances in public</h3>
+      <p style="font-size:9.5pt">Using the app on a bus or in a meeting? Hide every amount on screen with one tap.</p>
+      <ol class="how">
+        <li>Press the <b>eye icon</b> on the balance card, or open the profile menu and choose <b>Hide balances</b>.</li>
+        <li>Amounts show as <b>••••</b> everywhere in the app.</li>
+        <li>Press the eye icon again to show them.</li>
+      </ol>
+      <div class="tip">To always start with amounts hidden, turn on <b>Privacy mode</b> in <b>Settings → Privacy</b>.</div>
+    </div>
+    <figure><img src="../assets/user-guide/u-privacy.jpg" alt="" /><figcaption>Balances hidden, in dark mode</figcaption></figure>
+  </div>
+  <div class="rule"></div>
+
+  <!-- ============ 4. ACCOUNTS ============ -->
+  <div class="eyebrow">4 · Your money</div>
+  <h2>Your accounts and transactions</h2>
+
+  <div class="task wide">
+    <div>
+      <span class="where">Menu → <b>Accounts</b></span>
+      <h3>Check your balance and history</h3>
+      <ol class="how">
+        <li>Open <b>Accounts</b>. At the top you see each account with its balance and number.</li>
+        <li>Pick an account to see its transactions, newest first.</li>
+        <li>Use the <span class="btn">Money in</span> and <span class="btn">Money out</span> tabs, the search box or <span class="btn">Filters</span> (date, category, amount) to find something. <span class="btn">Clear filters</span> resets them.</li>
+        <li>Press <span class="btn">Copy</span> next to the account number, or <span class="btn">Share details</span> to send your account number and IFSC to someone.</li>
+      </ol>
+    </div>
+    <figure><img src="../assets/guide/g-accounts.jpg" alt="" /><figcaption>The Accounts screen</figcaption></figure>
+  </div>
+
+  <div class="task">
+    <div>
+      <h3>See the details of one transaction</h3>
+      <ol class="how">
+        <li>Tap any transaction in a list.</li>
+        <li>A window shows the date and time, the category, how it was paid, the account and a <b>reference number</b>.</li>
+        <li>Press <span class="btn">Receipt</span> to save a receipt, <span class="btn">Pay again</span> to repeat a payment, or <span class="btn">Report issue</span> if something looks wrong.</li>
+      </ol>
+      <div class="tip">The reference number is what the help team will ask for if a payment goes wrong.</div>
+    </div>
+    <figure><img src="../assets/user-guide/u-txn.jpg" alt="" /><figcaption>Transaction details</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============ 4b. ADD MONEY + STATEMENT ============ -->
+<section class="section flow">
+  <div class="task">
+    <div>
+      <span class="where">Accounts or Dashboard → <b>Add money</b></span>
+      <h3>Add money to your account</h3>
+      <ol class="how">
+        <li>Press <span class="btn">Add money</span>.</li>
+        <li>Type the amount, or tap a quick amount such as <b>+₹5,000</b>.</li>
+        <li>Choose the account to credit and where the money comes from (for example a linked debit card).</li>
+        <li>Press <span class="btn">Add ₹…</span>. The new balance shows straight away.</li>
+      </ol>
+    </div>
+    <figure><img src="../assets/user-guide/u-acc-add.jpg" alt="" /><figcaption>Add money</figcaption></figure>
+  </div>
+
+  <div class="task noimg">
+    <div>
+      <span class="where">Accounts → <b>Statement</b></span>
+      <h3>Download a statement</h3>
+      <ol class="how">
+        <li>Open <b>Accounts</b> and pick the account.</li>
+        <li>Press <span class="btn">Statement</span> and choose the date range you need.</li>
+        <li>Press <span class="btn">Download CSV</span>. The file opens in Excel or Google Sheets.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5. TRANSFERS ============ -->
+<section class="section">
+  <div class="eyebrow">5 · Sending money</div>
+  <h2>Sending money to someone's bank account</h2>
+  <p style="font-size:9.5pt">Use <b>Transfers</b> to send money using the person's account number and IFSC. (To pay with a UPI ID or a QR code, see section 6.)</p>
+
+  <div class="task wide">
+    <div>
+      <span class="where">Menu → <b>Transfers</b></span>
+      <h3>Step 1: choose who to pay</h3>
+      <ol class="how">
+        <li>Open <b>Transfers</b> (or press <span class="key">Ctrl</span>+<span class="key">K</span> and type “transfer”).</li>
+        <li>Tap a <b>favourite</b> at the top, pick a <b>saved payee</b> from the list, or press <span class="btn">Add payee</span> for someone new (next page).</li>
+      </ol>
+    </div>
+    <figure><img src="../assets/user-guide/u-tr-step1.jpg" alt="" /><figcaption>Choose a payee</figcaption></figure>
+  </div>
+
+  <div class="task wide">
+    <div>
+      <h3>Step 2: amount and transfer mode</h3>
+      <ol class="how">
+        <li>Type the amount, or tap a quick amount.</li>
+        <li>Choose the account to pay from. Its balance is shown.</li>
+        <li>Pick a mode: <b>IMPS</b>, <b>NEFT</b> or <b>RTGS</b>. The fastest one for your amount is suggested for you (see the table below).</li>
+        <li>Add a note if you like, then press <span class="btn">Review transfer</span>.</li>
+      </ol>
+    </div>
+    <figure><img src="../assets/user-guide/u-tr-step2.jpg" alt="" /><figcaption>Amount and mode</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============ 5b. TRANSFERS CONT ============ -->
+<section class="section flow">
+  <div class="task wide">
+    <div>
+      <h3>Step 3: check and confirm</h3>
+      <ol class="how">
+        <li>Read the summary carefully: <b>payee, account, amount, mode, charges and note</b>. Press <span class="btn">Change</span> or <span class="btn">Edit</span> to fix anything.</li>
+        <li>Press <span class="btn">Confirm &amp; pay</span>.</li>
+        <li>Enter your 4-digit <b>MPIN</b> (demo: <b>1234</b>).</li>
+      </ol>
+    </div>
+    <figure><img src="../assets/user-guide/u-tr-pin.jpg" alt="" /><figcaption>Confirm with your MPIN</figcaption></figure>
+  </div>
+
+  <div class="task wide">
+    <div>
+      <h3>Step 4: done</h3>
+      <ol class="how">
+        <li>A green tick confirms the payment, with a <b>reference number</b>.</li>
+        <li>Press <span class="btn">Receipt</span> to save it, <span class="btn">View in account</span> to see it in your history, or <span class="btn">New transfer</span> to send more.</li>
+      </ol>
+    </div>
+    <figure><img src="../assets/user-guide/u-tr-done.jpg" alt="" /><figcaption>Payment sent</figcaption></figure>
+  </div>
+
+  <h3>Which transfer mode should I use?</h3>
+  <table class="tight">
+    <thead><tr><th style="width:20mm">Mode</th><th style="width:36mm">Speed</th><th style="width:44mm">When</th><th>Amount</th></tr></thead>
+    <tbody>
+      <tr><td><b>IMPS</b></td><td>Instant</td><td>24×7, including holidays</td><td>₹1 to ₹5,00,000 per transfer</td></tr>
+      <tr><td><b>NEFT</b></td><td>Within 30 minutes</td><td>24×7, in half-hourly batches</td><td>₹1 to ₹1,00,00,000 per transfer</td></tr>
+      <tr><td><b>RTGS</b></td><td>Real time</td><td>24×7</td><td>₹2,00,000 and above</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ============ 5c. ADD PAYEE ============ -->
+<section class="section flow">
+  <div class="task">
+    <div>
+      <span class="where">Transfers → <b>Add payee</b></span>
+      <h3>Add a new payee</h3>
+      <ol class="how">
+        <li>In <b>Transfers</b>, press <span class="btn">Add payee</span>.</li>
+        <li>Type the person's <b>name</b> as it appears on their bank account.</li>
+        <li>Type their <b>account number twice</b>. The app checks the two match.</li>
+        <li>Type the <b>IFSC</b> code. The bank and branch appear by themselves so you can check them.</li>
+        <li>Add a <b>nickname</b> if you like (for example “Flatmate”), and tick <b>Add to favourites</b> for people you pay often.</li>
+        <li>Press <span class="btn">Save &amp; continue</span>. The payee is marked <b>New</b> for a while.</li>
+      </ol>
+      <div class="warn"><b>For your safety:</b> a new payee can receive up to <b>₹50,000 in the first 24 hours</b>. After that the normal limits apply.</div>
+    </div>
+    <figure><img src="../assets/user-guide/u-addpayee.jpg" alt="" /><figcaption>Adding a payee</figcaption></figure>
+  </div>
+  <div class="rule"></div>
+
+  <!-- ============ 6. UPI ============ -->
+  <div class="eyebrow">6 · UPI</div>
+  <h2>Paying with UPI</h2>
+  <p style="font-size:9.5pt">UPI lets you pay anyone instantly with their <b>UPI ID</b> (like <i>name@bank</i>), their phone contact, or by <b>scanning a QR code</b> at a shop. You can pay up to <b>₹1,00,000 per transaction and ₹1,00,000 per day</b>.</p>
+
+  <div class="task wide">
+    <div>
+      <span class="where">Menu → <b>UPI</b></span>
+      <h3>The UPI screen</h3>
+      <ul style="margin:0; padding-left:5mm">
+        <li style="font-size:9.4pt"><span class="btn">Scan &amp; pay</span>: scan a QR code.</li>
+        <li style="font-size:9.4pt"><span class="btn">Enter UPI ID</span>: pay any UPI ID.</li>
+        <li style="font-size:9.4pt"><span class="btn">Contacts</span>: pay a saved contact.</li>
+        <li style="font-size:9.4pt"><span class="btn">My QR</span>: show your own QR code to get paid.</li>
+        <li style="font-size:9.4pt"><span class="btn">Request money</span>: ask someone to pay you.</li>
+        <li style="font-size:9.4pt"><b>UPI Lite</b>: small payments with no PIN.</li>
+      </ul>
+    </div>
+    <figure><img src="../assets/user-guide/u-upi-vpa.jpg" alt="" /><figcaption>The UPI screen</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============ 6b. UPI PAY ============ -->
+<section class="section flow">
+  <h3>Pay someone by UPI ID or contact</h3>
+  <ol class="how">
+    <li>Press <span class="btn">Enter UPI ID</span>, type the ID and press <span class="btn">Verify</span>. Or pick someone from <span class="btn">Contacts</span>.</li>
+    <li><b>Check the name</b> that appears, with its <b>Verified</b> badge. Make sure it is the right person before you pay.</li>
+    <li>Type the amount (or tap a quick amount), add a note if you like, choose the account and press <span class="btn">Continue</span>.</li>
+    <li>Enter your 4-digit <b>UPI PIN</b> (demo: <b>1234</b>). A green tick confirms the payment. Press <span class="btn">Receipt</span> or <span class="btn">Done</span>.</li>
+  </ol>
+  <div class="pics c3">
+    <figure><img src="../assets/user-guide/u-upi-amount.jpg" alt="" /><figcaption>1 · Check the name and enter the amount</figcaption></figure>
+    <figure><img src="../assets/user-guide/u-upi-pin.jpg" alt="" /><figcaption>2 · Enter your UPI PIN</figcaption></figure>
+    <figure><img src="../assets/user-guide/u-upi-receipt.jpg" alt="" /><figcaption>3 · Payment successful</figcaption></figure>
+  </div>
+
+  <div class="task phone">
+    <div>
+      <h3>Scan a QR code to pay</h3>
+      <ol class="how">
+        <li>Press <span class="btn">Scan &amp; pay</span>. The <b>“Scan any UPI QR”</b> camera opens. Allow camera access if your phone asks.</li>
+        <li>Point the camera at the QR code. The shop's name fills in by itself.</li>
+        <li>Already have a photo of the QR? Press <span class="btn">Upload from gallery</span>.</li>
+        <li>Enter the amount and your UPI PIN, as above.</li>
+      </ol>
+      <div class="tip">No camera? Press <span class="btn">Pay a UPI ID instead</span>.</div>
+
+      <h3 style="margin-top:4mm">Get paid: your UPI ID and QR</h3>
+      <ol class="how">
+        <li>Press <span class="btn">My QR</span>.</li>
+        <li>Let the other person scan the code, or press <span class="btn">Copy ID</span>, <span class="btn">Share</span> or <span class="btn">Download</span>.</li>
+      </ol>
+      <h3 style="margin-top:4mm">Ask for money</h3>
+      <ol class="how">
+        <li>Press <span class="btn">Request money</span>, enter their UPI ID, the amount and a note.</li>
+        <li>Press <span class="btn">Send request</span>. They get a request they can approve.</li>
+      </ol>
+    </div>
+    <figure><img src="../assets/user-guide/u-upi-scan.jpg" alt="" /><figcaption>The QR scanner</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============ 6c. UPI LITE + 7 BILLS ============ -->
+<section class="section flow">
+  <div class="task noimg">
+    <div>
+      <span class="where">UPI → <b>UPI Lite</b></span>
+      <h3>UPI Lite: small payments without a PIN</h3>
+      <p style="font-size:9.5pt">UPI Lite is a small wallet for everyday spends like tea, snacks or auto fares. It holds up to <b>₹5,000</b>, and payments up to <b>₹500</b> need no PIN.</p>
+      <ol class="how">
+        <li>On the UPI screen, find the <b>UPI Lite</b> card and press <span class="btn">Top up</span>. Choose an amount and confirm with your UPI PIN.</li>
+        <li>When paying, choose <b>UPI Lite</b> as the source, or tap <b>“Pay instantly with UPI Lite, no PIN needed”</b>.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="rule"></div>
+
+  <!-- ============ 7. BILLS ============ -->
+  <div class="eyebrow">7 · Bills</div>
+  <h2>Bills and recharges</h2>
+
+  <div class="task">
+    <div>
+      <span class="where">Menu → <b>Bill Payments</b></span>
+      <h3>Pay a bill</h3>
+      <ol class="how">
+        <li>Open <b>Bill Payments</b>. Bills due soon are shown at the top with their due dates.</li>
+        <li>Press <span class="btn">Pay now</span> on a bill, or pick a saved biller.</li>
+        <li>Check the amount and due date, choose the account to pay from, and press <span class="btn">Pay ₹…</span>.</li>
+        <li>Confirm with your PIN. Press <span class="btn">Download receipt</span> to keep a copy.</li>
+      </ol>
+      <div class="tip"><b>Never miss a due date:</b> turn on <b>AutoPay</b> for a biller under <span class="btn">Manage</span>. The bill is then paid for you on time each month.</div>
+    </div>
+    <figure><img src="../assets/user-guide/u-bills-pay.jpg" alt="" /><figcaption>Paying an electricity bill</figcaption></figure>
+  </div>
+
+  <div class="task noimg">
+    <div>
+      <h3>Add a new biller</h3>
+      <ol class="how">
+        <li>Press <span class="btn">Add biller</span> and pick the type (electricity, gas, water, broadband, DTH and others).</li>
+        <li>Choose your provider, for example BESCOM or Tata Power. <span class="btn">Show all billers</span> lists every provider.</li>
+        <li>Type your <b>consumer number</b> exactly as it is printed on your bill, and a nickname if you like.</li>
+        <li>Press <span class="btn">Fetch bill &amp; save</span>. The app fetches what you owe.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 7b. RECHARGE + 8 CARDS ============ -->
+<section class="section flow">
+  <div class="task">
+    <div>
+      <span class="where">Bill Payments → <b>Mobile recharge</b></span>
+      <h3>Recharge a mobile phone</h3>
+      <ol class="how">
+        <li>Press <span class="btn">Mobile recharge</span> and type the 10-digit mobile number.</li>
+        <li>The operator and circle are found for you. Wrong operator? Change it in the list just below.</li>
+        <li>Choose a plan. Each one shows its data, validity and calls. <b>Popular</b> and <b>Best value</b> plans are marked.</li>
+        <li>Choose the account and press <span class="btn">Recharge ₹…</span>.</li>
+      </ol>
+    </div>
+    <figure><img src="../assets/user-guide/u-bills-recharge.jpg" alt="" /><figcaption>Choosing a recharge plan</figcaption></figure>
+  </div>
+  <div class="rule"></div>
+
+  <!-- ============ 8. CARDS ============ -->
+  <div class="eyebrow">8 · Cards</div>
+  <h2>Your cards</h2>
+  <div class="task wide">
+    <div>
+      <span class="where">Menu → <b>Cards</b></span>
+      <h3>See your card details</h3>
+      <ol class="how">
+        <li>Open <b>Cards</b>. Swipe or use the arrows to move between your debit and credit cards.</li>
+        <li>Press <span class="btn">Show details</span> to see the full card number, expiry date and CVV. Press <span class="btn">Hide details</span> to hide them again.</li>
+        <li>Press <span class="btn">Flip card</span> to see the back of the card, and <span class="btn">Copy number</span> to copy it for online shopping.</li>
+      </ol>
+      <div class="warn">Never share your CVV with anyone who calls or messages you.</div>
+    </div>
+    <figure><img src="../assets/user-guide/u-cards-reveal.jpg" alt="" /><figcaption>Card details shown</figcaption></figure>
+  </div>
+
+  <div class="task noimg">
+    <div>
+      <h3>Freeze a card for a while</h3>
+      <p style="font-size:9.5pt">Can't find your card but think it may turn up? <b>Freeze</b> it. Nobody can use it while it is frozen.</p>
+      <ol class="how">
+        <li>In <b>Cards</b>, move to the card and press <span class="btn">Freeze</span>.</li>
+        <li>When you find it, press <span class="btn">Unfreeze</span>. It works again straight away.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 8b. CARDS CONT ============ -->
+<section class="section flow">
+  <div class="task noimg">
+    <div>
+      <h3>Card controls and spending limit</h3>
+      <ol class="how">
+        <li>In <b>Cards</b>, scroll to <b>Card controls</b>.</li>
+        <li>Turn each switch on or off: <b>online payments</b>, <b>international use</b>, <b>contactless (tap to pay)</b> and <b>ATM withdrawals</b>.</li>
+        <li>Drag the <b>daily spend limit</b> slider to set the most the card can spend in a day.</li>
+      </ol>
+      <div class="tip">Travelling abroad? Turn on international use before you go, and turn it off when you are back.</div>
+    </div>
+  </div>
+
+  <div class="task">
+    <div>
+      <h3>Block a lost or stolen card</h3>
+      <ol class="how">
+        <li>In <b>Cards</b>, move to the card and press <span class="btn">Block card</span>.</li>
+        <li>Choose what happened: <b>Lost</b>, <b>Stolen</b>, <b>Damaged</b> or <b>Suspicious activity</b>.</li>
+        <li>Press <span class="btn">Continue</span>. The card stops working for good, and a <b>replacement card</b> is sent to your registered address.</li>
+      </ol>
+      <div class="warn"><b>Blocking can't be undone.</b> If you are not sure the card is gone, press <span class="btn">Freeze it instead</span>.</div>
+    </div>
+    <figure><img src="../assets/user-guide/u-cards-block.jpg" alt="" /><figcaption>Blocking a card</figcaption></figure>
+  </div>
+
+  <div class="task">
+    <div>
+      <h3>Pay your credit card bill</h3>
+      <ol class="how">
+        <li>Move to your credit card and press <span class="btn">Pay bill</span>.</li>
+        <li>Choose <b>Total due</b> (no interest), <b>Minimum due</b>, or type another amount.</li>
+        <li>Choose the account to pay from and press <span class="btn">Pay ₹…</span>.</li>
+      </ol>
+      <div class="tip">Paying the <b>total due</b> by the due date means you pay no interest.</div>
+      <h3 style="margin-top:4mm">Use your reward points</h3>
+      <ol class="how">
+        <li>On a credit card, find your <b>reward points</b> and press <span class="btn">Redeem</span>.</li>
+        <li>Turn your points into <b>statement credit</b>, which lowers your card bill, and confirm.</li>
+      </ol>
+    </div>
+    <figure><img src="../assets/user-guide/u-cards-pay.jpg" alt="" /><figcaption>Paying the card bill</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============ 9. SAVINGS ============ -->
+<section class="section">
+  <div class="eyebrow">9 · Savings</div>
+  <h2>Savings goals and fixed deposits</h2>
+  <div class="task">
+    <div>
+      <span class="where">Menu → <b>Savings &amp; Goals</b></span>
+      <h3>Create a savings goal</h3>
+      <p style="font-size:9.5pt">A goal is a pot of money for something you want, like a trip, a laptop or an emergency fund.</p>
+      <ol class="how">
+        <li>Press <span class="btn">New goal</span>.</li>
+        <li>Give it a <b>name</b>, and pick an <b>icon</b> and a <b>colour</b>.</li>
+        <li>Enter the <b>target amount</b> and the <b>date</b> you want to reach it by.</li>
+        <li>The app tells you how much to save each month. You can set this as <b>monthly auto-save</b>.</li>
+        <li>Press <span class="btn">Create goal</span>.</li>
+      </ol>
+    </div>
+    <figure><img src="../assets/user-guide/u-sav-new.jpg" alt="" /><figcaption>A new savings goal</figcaption></figure>
+  </div>
+
+  <div class="task phone">
+    <div>
+      <h3>Add money to a goal</h3>
+      <ol class="how">
+        <li>On the goal, press <span class="btn">Add money</span>.</li>
+        <li>Type an amount or tap a quick amount, and choose the account it comes from.</li>
+        <li>Confirm. The progress ring fills up as you save.</li>
+      </ol>
+      <div class="tip">When the goal is full, press <span class="btn">Finish goal</span>. You can also <span class="btn">Edit</span> or <span class="btn">Delete goal</span> at any time.</div>
+    </div>
+    <figure><img src="../assets/user-guide/u-sav-fund.jpg" alt="" /><figcaption>Adding to a goal</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============ 9b. FD ============ -->
+<section class="section flow">
+  <div class="task">
+    <div>
+      <span class="where">Savings &amp; Goals → <b>Open FD</b></span>
+      <h3>Open a fixed deposit (FD)</h3>
+      <p style="font-size:9.5pt">An FD locks away money for a fixed time and pays you a higher interest rate.</p>
+      <ol class="how">
+        <li>Press <span class="btn">Open FD</span>.</li>
+        <li>Enter the <b>amount</b>, from <b>₹10,000</b> up to <b>₹10,00,000</b>.</li>
+        <li>Choose a <b>tenure</b> (for example 1 year or 444 days). The interest rate, the interest you will earn and the maturity amount update as you choose.</li>
+        <li>Choose the account to pay from and add a <b>nominee</b>.</li>
+        <li>Agree to the deposit terms and press <span class="btn">Open FD</span>. Press <span class="btn">View deposit</span> to see it.</li>
+      </ol>
+      <div class="warn">Closing an FD early costs a <b>0.5% penalty</b> on the interest rate.</div>
+      <div class="tip">Not ready yet? Try the <b>FD calculator</b> on the same screen. If you like the result, press <span class="btn">Open this FD</span>.</div>
+    </div>
+    <div>
+      <figure><img src="../assets/user-guide/u-sav-fd.jpg" alt="" /><figcaption>Choose amount and tenure</figcaption></figure>
+      <figure><img src="../assets/user-guide/u-sav-fd-done.jpg" alt="" /><figcaption>FD opened</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 10. ANALYTICS ============ -->
+<section class="section">
+  <div class="eyebrow">10 · Insights</div>
+  <h2>Analytics and budgets</h2>
+  <div class="task wide">
+    <div>
+      <span class="where">Menu → <b>Analytics</b></span>
+      <h3>See where your money goes</h3>
+      <ol class="how">
+        <li>Open <b>Analytics</b>.</li>
+        <li>Choose a period at the top: <b>This month</b>, <b>Last month</b>, <b>3M</b> or <b>6M</b>.</li>
+        <li>See your <b>money in vs money out</b>, your spending by <b>category</b> (food, shopping, travel…) and the shops where you spend the most.</li>
+        <li>Press a category to see its transactions. Press <span class="btn">Export</span> to download the numbers as a CSV file.</li>
+      </ol>
+    </div>
+    <figure><img src="../assets/guide/g-analytics.jpg" alt="" /><figcaption>The Analytics screen</figcaption></figure>
+  </div>
+
+  <div class="task">
+    <div>
+      <h3>Set a monthly budget</h3>
+      <ol class="how">
+        <li>In <b>Analytics</b>, press <span class="btn">Add a budget</span>.</li>
+        <li>Choose a <b>category</b>, for example Shopping.</li>
+        <li>Enter a <b>monthly limit</b>. The app suggests one based on your last 3 months.</li>
+        <li>Press <span class="btn">Save budget</span>.</li>
+      </ol>
+      <div class="note">Each budget has a bar. It turns <b>amber</b> as you get close to the limit and <b>red</b> when you go over. To change or delete a budget, open it and press <span class="btn">Save budget</span> or <span class="btn">Remove</span>.</div>
+    </div>
+    <figure><img src="../assets/user-guide/u-budget.jpg" alt="" /><figcaption>Setting a budget</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============ 11. NEXA AI ============ -->
+<section class="section">
+  <div class="eyebrow">11 · Nexa AI</div>
+  <h2>Nexa AI, your money assistant</h2>
+  <p style="font-size:9.5pt">Nexa answers questions about <b>your own money</b> in plain words: your balance, your spending, your bills, your goals. It also explains how to do things in the app.</p>
+  <div class="pics c2">
+    <figure><img src="../assets/user-guide/u-ai-empty.jpg" alt="" /><figcaption>Pick a suggestion to start</figcaption></figure>
+    <figure><img src="../assets/user-guide/u-ai-stream.jpg" alt="" /><figcaption>Nexa answering a question</figcaption></figure>
+  </div>
+  <div class="two">
+    <div>
+      <span class="where">Menu → <b>Nexa AI</b> (or <span class="btn">Ask Nexa</span>)</span>
+      <h3>How to ask</h3>
+      <ol class="how">
+        <li>Open <b>Nexa AI</b>, or press <span class="btn">Ask Nexa</span> on the Dashboard or in Analytics.</li>
+        <li>Tap a suggestion, or type your question in the <b>Message Nexa</b> box and press <span class="btn">Send</span>.</li>
+        <li>Tap a <b>follow-up</b> chip under the answer to keep going. Many answers have a button that takes you straight to the right screen.</li>
+        <li>Press <span class="btn">New chat</span> to start over. Use 👍/👎 to say whether an answer helped.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h4>Things you can ask</h4>
+      <ul style="margin:0; padding-left:5mm">
+        <li style="font-size:9.3pt">“What’s my balance?”</li>
+        <li style="font-size:9.3pt">“How much did I spend this month?”</li>
+        <li style="font-size:9.3pt">“Where do I spend the most?”</li>
+        <li style="font-size:9.3pt">“Am I within budget?”</li>
+        <li style="font-size:9.3pt">“Which bills are due?”</li>
+        <li style="font-size:9.3pt">“When is my credit card bill due?”</li>
+        <li style="font-size:9.3pt">“Do I have any subscriptions?”</li>
+        <li style="font-size:9.3pt">“When did I last pay Priya?”</li>
+        <li style="font-size:9.3pt">“When does my FD mature?”</li>
+        <li style="font-size:9.3pt">“How do I use UPI?”</li>
+      </ul>
+    </div>
+  </div>
+  <div class="note" style="margin-top:3mm">Nexa only <b>reads</b> your information and explains it. It never moves money by itself: you always make payments yourself, with your PIN.</div>
+</section>
+
+<!-- ============ 12. HELP ============ -->
+<section class="section">
+  <div class="eyebrow">12 · Help</div>
+  <h2>Help and support</h2>
+  <div class="task wide">
+    <div>
+      <span class="where">Menu → <b>Help Center</b></span>
+      <h3>Find an answer</h3>
+      <ol class="how">
+        <li>Open <b>Help Center</b>.</li>
+        <li>Type your question in the search box, or browse the <b>questions people ask most</b> and the <b>step-by-step guides</b>.</li>
+        <li>Tap a guide to follow it one step at a time.</li>
+      </ol>
+      <div class="tip">You can restart the product tour from the Help Center too.</div>
+    </div>
+    <figure><img src="../assets/guide/g-help.jpg" alt="" /><figcaption>The Help Center</figcaption></figure>
+  </div>
+
+  <div class="task">
+    <div>
+      <h3>Raise a support ticket</h3>
+      <ol class="how">
+        <li>In <b>Help Center</b>, press <span class="btn">Raise a support ticket</span> (or <span class="btn">New ticket</span> under <b>Your tickets</b>).</li>
+        <li>Choose what it is about, and how urgent it is (<b>Low</b>, <b>Normal</b> or <b>Urgent</b>).</li>
+        <li>Write a short <b>subject</b>, then describe what happened, when, and what you expected.</li>
+        <li>Add the <b>transaction reference</b> if it is about a payment (you will find it in the transaction details).</li>
+        <li>Press <span class="btn">Submit ticket</span>. It appears under <b>Your tickets</b> in the Help Center.</li>
+      </ol>
+      <div class="warn"><b>Think someone has used your account?</b> Open <b>Report fraud</b> in the Help Center straight away and press <b>Raise an urgent fraud ticket</b>, then freeze your cards (section 8).</div>
+    </div>
+    <figure><img src="../assets/user-guide/u-ticket.jpg" alt="" /><figcaption>Raising a ticket</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============ 13. SETTINGS ============ -->
+<section class="section">
+  <div class="eyebrow">13 · Settings</div>
+  <h2>Settings</h2>
+  <p style="font-size:9.5pt">Open <b>Settings</b> from the menu, or choose <b>Profile &amp; settings</b> in the profile menu.</p>
+  <div class="task wide">
+    <div>
+      <h3>Look and language</h3>
+      <ol class="how">
+        <li><b>Appearance:</b> choose <b>Light</b>, <b>Dark</b> or <b>System</b> (follows your phone or computer).</li>
+        <li><b>Language:</b> choose <b>English</b> or <b>Hindi</b>. Menus and headings switch straight away. More Indian languages are coming.</li>
+        <li><b>Profile:</b> press <span class="btn">Edit details</span> to update your name, email, mobile number or address.</li>
+      </ol>
+    </div>
+    <figure><img src="../assets/user-guide/u-settings-appearance.jpg" alt="" /><figcaption>Settings → Appearance</figcaption></figure>
+  </div>
+
+  <div class="task noimg">
+    <div>
+      <h3>Notifications</h3>
+      <ol class="how">
+        <li>In <b>Notifications</b>, choose which alerts you want: <b>Money received</b>, <b>Money sent and spent</b>, <b>Bill and EMI reminders</b>, <b>Offers and rewards</b>. <b>Security alerts</b> are always on, to keep you safe.</li>
+        <li>Choose how you get them: <b>In-app</b>, <b>Email</b> or <b>SMS</b>.</li>
+        <li>Set <b>Quiet hours</b> so you are not disturbed at night.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="task">
+    <div>
+      <h3>Security</h3>
+      <ol class="how">
+        <li><b>Change your MPIN:</b> in <b>Security</b>, press <span class="btn">Change</span> next to MPIN. Enter the old PIN, then the new one twice.</li>
+        <li>Turn on <b>Two-step verification</b>, <b>Biometric login</b> (fingerprint or face) and <b>New login alerts</b>.</li>
+        <li>Signed in on someone else's device? Press <span class="btn">Sign out everywhere else</span>.</li>
+      </ol>
+    </div>
+    <figure><img src="../assets/user-guide/u-mpin.jpg" alt="" /><figcaption>MPIN changed</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============ 13b. SETTINGS CONT + 14 SAFETY ============ -->
+<section class="section flow">
+  <div class="two">
+    <div class="card">
+      <h4>🔒 Privacy</h4>
+      <p style="margin:0 0 1.5mm; font-size:9.4pt"><b>Privacy mode</b> hides your balances every time you open the app.</p>
+      <p style="margin:0; font-size:9.4pt"><b>Download my data:</b> press <span class="btn">Download</span> to save a copy of everything the app holds about you.</p>
+    </div>
+    <div class="card">
+      <h4>🔁 Demo &amp; onboarding</h4>
+      <p style="margin:0 0 1.5mm; font-size:9.4pt"><span class="btn">Start tour</span> or <span class="btn">Replay</span> runs the guided tour again.</p>
+      <p style="margin:0; font-size:9.4pt"><span class="btn">Reset</span> puts all the demo data back to how it started. This can't be undone.</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:4mm">
+    <h4>🚪 Log out</h4>
+    <p style="margin:0; font-size:9.4pt">Open the profile menu (your initials, top right) and choose <b>Log out</b>, or press <span class="btn">Log out</span> at the bottom of Settings. Always log out on a shared or public computer.</p>
+  </div>
+  <div class="rule" style="margin-top:5mm"></div>
+
+  <!-- ============ 14. SAFETY ============ -->
+  <div class="eyebrow">14 · Staying safe</div>
+  <h2>Staying safe</h2>
+  <div class="two">
+    <div class="card">
+      <h4>✅ Always</h4>
+      <ul class="safe">
+        <li>Check the <b>name</b> before you pay anyone, especially on UPI.</li>
+        <li>Read the <b>review screen</b> before you press Confirm.</li>
+        <li><b>Freeze your card</b> the moment you can't find it.</li>
+        <li>Keep <b>Security alerts</b> and <b>New login alerts</b> on.</li>
+        <li>Log out on shared computers, and use <b>Hide balances</b> in public.</li>
+        <li>Change your MPIN if you think someone has seen it.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>⛔ Never</h4>
+      <ul class="safe no">
+        <li>Never share your <b>OTP, MPIN, UPI PIN, password or CVV</b>, not even with someone who says they are from NexaBank. We will <b>never</b> ask for them.</li>
+        <li>Never enter your UPI PIN to <b>receive</b> money. A PIN is only needed to <b>send</b>.</li>
+        <li>Never scan a QR code someone sends you “to get a refund”.</li>
+        <li>Never install screen-sharing apps because a caller asks you to.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="warn" style="margin-top:4mm"><b>If something feels wrong:</b> 1) Freeze your cards in <b>Cards</b>. 2) Change your MPIN in <b>Settings → Security</b>. 3) Press <b>Report fraud</b> in the <b>Help Center</b>. 4) Call support on <b>1800-000-0000</b> (demo number).</div>
+</section>
+
+<!-- ============ 15. FAQ ============ -->
+<section class="section">
+  <div class="eyebrow">15 · Common problems</div>
+  <h2>Common problems and answers</h2>
+  <div class="qa"><div class="q">Money left my account but the payment failed.</div><p>Don't worry. A failed payment is usually refunded automatically within <b>48 hours</b>. If it has not come back after <b>5 working days</b>, raise a ticket in the Help Center with the transaction reference.</p></div>
+  <div class="qa"><div class="q">It says my balance is too low.</div><p>Choose a different account to pay from, lower the amount, or use <b>Add money</b> first.</p></div>
+  <div class="qa"><div class="q">My UPI payment was stopped because of the limit.</div><p>UPI allows up to <b>₹1,00,000 a day</b>. The limit resets at midnight. For bigger amounts, use <b>Transfers</b> (NEFT or RTGS).</p></div>
+  <div class="qa"><div class="q">I can't send more than ₹50,000 to a new payee.</div><p>That is a safety rule for the first <b>24 hours</b> after you add a payee. After that you can send more.</p></div>
+  <div class="qa"><div class="q">RTGS is greyed out.</div><p>RTGS is only for <b>₹2,00,000 and above</b>. For smaller amounts use IMPS (instant) or NEFT.</p></div>
+  <div class="qa"><div class="q">I didn't get the one-time code.</div><p>Wait for the timer to end and press <b>Resend code</b>. In the demo, the code is always <b>246810</b>.</p></div>
+  <div class="qa"><div class="q">I entered the wrong PIN.</div><p>Just try again carefully. In the demo, the MPIN and UPI PIN are both <b>1234</b>. You can change your MPIN in <b>Settings → Security</b>.</p></div>
+  <div class="qa"><div class="q">My card isn't working online or abroad.</div><p>Check <b>Card controls</b> in <b>Cards</b>. Online or international use may be switched off, or the card may be frozen.</p></div>
+  <div class="qa"><div class="q">The camera won't open to scan a QR.</div><p>Allow camera access in your browser when it asks, or press <b>Upload from gallery</b> to use a photo of the QR, or <b>Pay a UPI ID instead</b>.</p></div>
+  <div class="qa"><div class="q">All my amounts show as ••••.</div><p>Balances are hidden. Press the <b>eye icon</b> on the balance card, or turn off <b>Privacy mode</b> in Settings.</p></div>
+  <div class="qa"><div class="q">I want to start the demo again from fresh.</div><p>Go to <b>Settings → Demo &amp; onboarding</b> and press <b>Reset</b>.</p></div>
+</section>
+
+<!-- ============ 16. QUICK REFERENCE ============ -->
+<section class="section">
+  <div class="eyebrow">16 · Quick reference</div>
+  <h2>“I want to…”: where to go</h2>
+  <table class="tight">
+    <thead><tr><th style="width:68mm">I want to…</th><th>Go to</th></tr></thead>
+    <tbody>
+      <tr><td>See my balance</td><td>Dashboard, or Accounts</td></tr>
+      <tr><td>Find a past payment</td><td>Accounts → search or Filters · or <b>Ctrl + K</b></td></tr>
+      <tr><td>Download a statement</td><td>Accounts → Statement → Download CSV</td></tr>
+      <tr><td>Add money</td><td>Dashboard or Accounts → Add money</td></tr>
+      <tr><td>Send money to a bank account</td><td>Transfers</td></tr>
+      <tr><td>Add a payee</td><td>Transfers → Add payee</td></tr>
+      <tr><td>Pay a UPI ID or scan a QR</td><td>UPI → Enter UPI ID / Scan &amp; pay</td></tr>
+      <tr><td>Share my UPI ID</td><td>UPI → My QR</td></tr>
+      <tr><td>Ask someone for money</td><td>UPI → Request money</td></tr>
+      <tr><td>Pay a bill or recharge a phone</td><td>Bill Payments</td></tr>
+      <tr><td>Set up AutoPay</td><td>Bill Payments → Manage</td></tr>
+      <tr><td>See my card number or CVV</td><td>Cards → Show details</td></tr>
+      <tr><td>Freeze or block a card</td><td>Cards → Freeze / Block card</td></tr>
+      <tr><td>Pay my credit card bill</td><td>Cards → Pay bill</td></tr>
+      <tr><td>Save for something</td><td>Savings &amp; Goals → New goal</td></tr>
+      <tr><td>Open an FD</td><td>Savings &amp; Goals → Open FD</td></tr>
+      <tr><td>See my spending</td><td>Analytics</td></tr>
+      <tr><td>Set a budget</td><td>Analytics → Add a budget</td></tr>
+      <tr><td>Ask a question about my money</td><td>Nexa AI</td></tr>
+      <tr><td>Get help or report a problem</td><td>Help Center</td></tr>
+      <tr><td>Change my MPIN</td><td>Settings → Security</td></tr>
+      <tr><td>Switch to dark mode or Hindi</td><td>Settings → Appearance / Language</td></tr>
+      <tr><td>Hide my balances</td><td>Eye icon on the balance card · profile menu</td></tr>
+      <tr><td>Log out</td><td>Profile menu → Log out</td></tr>
+    </tbody>
+  </table>
+
+  <h3 style="margin-top:5mm">Demo details and link</h3>
+  <div class="cred" style="grid-template-columns: 34mm 1fr 30mm 1fr;">
+    <span>Email</span><div>aarav.sharma@example.com</div>
+    <span>Password</span><div>Nexa@2026</div>
+    <span>One-time code</span><div>246810</div>
+    <span>MPIN / UPI PIN</span><div>1234</div>
+  </div>
+  <p style="font-size:9.3pt; margin:0">App link: <a class="link" href="https://claude.ai/artifact/XCehCzZRQQSN3QYHefs6oT">https://claude.ai/artifact/XCehCzZRQQSN3QYHefs6oT</a><br/>
+  <span style="color:var(--ink-3); font-size:8.6pt">Support (demo): 1800-000-0000 · support@nexabank.example. NexaBank is a demo: no real money moves and the phone number and email are not real.</span></p>
+</section>
+
+</body>
+</html>
