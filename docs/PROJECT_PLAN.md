@@ -328,8 +328,10 @@ Use `DECIMAL(15,2)` for all money columns. Write transfers in a single transacti
 ```bash
 npm install
 npm start          # http://localhost:4200
-npm run build      # production build → dist/
+npm run build      # production build → dist/nexabank/browser
 ```
+
+**Deploy on Render:** `render.yaml` defines a static site. In the Render dashboard choose New → Blueprint, pick this repo and Apply. Render runs `npm ci && npm run build` on Node 24, publishes `dist/nexabank/browser`, and rewrites every route to `index.html`. Each push to `main` redeploys.
 
 ## 8. Assumptions
 - All people, account numbers, IFSC codes and references are fictional. Merchant names appear only to make the data look realistic.
