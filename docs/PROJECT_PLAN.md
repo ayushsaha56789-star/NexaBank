@@ -331,7 +331,7 @@ npm start          # http://localhost:4200
 npm run build      # production build → dist/nexabank/browser
 ```
 
-**Deploy on Render:** `render.yaml` defines a static site. In the Render dashboard choose New → Blueprint, pick this repo and Apply. Render runs `npm ci && npm run build` on Node 24, publishes `dist/nexabank/browser`, and rewrites every route to `index.html`. Each push to `main` redeploys.
+**Deploy on Render:** `render.yaml` defines a static site. In the Render dashboard choose New → Blueprint, pick this repo and Apply. Render runs `npm ci && npm run build` on Node 24, publishes `dist/nexabank/browser`, and rewrites every route to `index.html`. Each push to `main` redeploys. **Live:** https://nexabank-9qhs.onrender.com
 
 ## 8. Assumptions
 - All people, account numbers, IFSC codes and references are fictional. Merchant names appear only to make the data look realistic.

@@ -1,4 +1,8 @@
-# Nexabank
+# NexaBank
+
+**Live demo:** https://nexabank-9qhs.onrender.com  
+A premium digital-banking web app (Angular), running on demo data in the browser. See `docs/reports/NexaBank-User-Guide.pdf` for how to use it.
+
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.1.
 
