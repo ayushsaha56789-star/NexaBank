@@ -42,3 +42,8 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Phase reports stay on the local machine only (not published to GitHub)
+/docs/reports/NexaBank-Phase-*-Report.pdf
+/docs/reports/src/phase-*-report.html
+/docs/reports/assets/phase-*/
