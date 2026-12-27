@@ -159,6 +159,8 @@ export default class TransfersPage {
   protected readonly np = signal({ name: '', account: '', confirm: '', ifsc: '', nickname: '', favourite: false });
   protected readonly npTouched = signal(false);
   protected readonly npBusy = signal(false);
+  /** Http mode: what the server said when it refused the payee (e.g. PAYEE_LIMIT, 5 new payees in 24h). */
+  protected readonly npError = signal('');
   protected readonly ifscBank = computed(() => {
     const ifsc = this.np().ifsc;
     if (!IFSC_RE.test(ifsc)) return null;
@@ -328,16 +330,21 @@ export default class TransfersPage {
     this.detailOpen.set(true);
   }
 
-  protected toggleFavourite(p: Payee, e: Event): void {
+  protected async toggleFavourite(p: Payee, e: Event): Promise<void> {
     e.stopPropagation();
-    void this.store.savePayee({ ...p, favourite: !p.favourite });
-    this.toast.success(p.favourite ? 'Removed from favourites' : 'Added to favourites', p.name);
+    try {
+      await this.store.savePayee({ ...p, favourite: !p.favourite });
+      this.toast.success(p.favourite ? 'Removed from favourites' : 'Added to favourites', p.name);
+    } catch (err) {
+      this.toast.error('Could not update favourites', err instanceof BankingError ? err.message : 'Please try again.');
+    }
   }
 
   // ── Add payee ──
   protected openAddPayee(): void {
     this.np.set({ name: '', account: '', confirm: '', ifsc: '', nickname: '', favourite: false });
     this.npTouched.set(false);
+    this.npError.set('');
     this.addOpen.set(true);
   }
 
@@ -358,6 +365,7 @@ export default class TransfersPage {
     if (!this.npValid()) return;
     const v = this.np();
     this.npBusy.set(true);
+    this.npError.set('');
     try {
       const p = await this.store.savePayee({
         id: 'p-' + Date.now().toString(36),
@@ -373,6 +381,10 @@ export default class TransfersPage {
       this.toast.success('Payee added', `${p.name} can receive up to ${formatINR(NEW_PAYEE_LIMIT, { decimals: false })} in the first 24 hours.`);
       void this.store.notify({ kind: 'security', title: 'New payee added', body: `${p.name} · ${p.bank} ••••${p.accountNumber.slice(-4)}`, link: '/app/transfers' });
       this.pick(p);
+    } catch (e) {
+      // This form has no server field names to highlight, so show the field messages themselves.
+      const fields = e instanceof BankingError ? Object.values(e.details.fields ?? {}) : [];
+      this.npError.set(fields.length ? fields.join(' ') : e instanceof BankingError ? e.message : 'We could not save this payee. Please try again.');
     } finally {
       this.npBusy.set(false);
     }

@@ -340,7 +340,9 @@ export class AuthService {
   private challenge(c: Challenge): void {
     if (!c?.challengeId) throw new BankingError('We couldn’t send a code. Please try again.');
     this.challengeId = c.challengeId;
-    if (c.devOtp) this.devOtp.set(c.devOtp);
+    // Http mode: the dev server sends the code for customers only (never for SUPPORT/ADMIN, never
+    // in production), so a challenge without one hides the hint instead of keeping an old code.
+    if (c.devOtp || this.remote) this.devOtp.set(c.devOtp ?? null);
   }
 
   private open(res: AuthResponse, isNew?: boolean): void {

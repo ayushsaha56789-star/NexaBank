@@ -268,9 +268,10 @@ Each page clears the link from the address bar once it has acted on it.
   - Login and register go through the server's OTP challenge.
   - The access token is held in memory only. The refresh token is an HttpOnly cookie, so a reload brings the session back through `/auth/refresh`.
   - A 401 refreshes once and retries; if the refresh fails, the user is signed out.
+  - The dev server sends the sign-in code in its reply for customer accounts, and the code screen offers it as a hint. Support and admin accounts never get it, so the hint is hidden for them instead of showing an old code.
 - **MPIN:**
   - Checked on the server.
-  - A correct MPIN returns a single-use step-up token for the action: payment, card reveal or card block.
+  - A correct MPIN returns a single-use step-up token for the action: payment, card reveal, card block, or a change that loosens card controls.
   - Screens with no PIN step of their own (bills, recharges, card bill) get a shared MPIN sheet. A wrong PIN shows the attempts left; a locked MPIN shows a clear message.
   - An account with no MPIN yet is asked to set one (account password, then the new PIN twice) and the payment carries on. "Forgot MPIN?" uses the same sheet, and it also clears a lock.
   - "Forgot MPIN?" is also on the PIN step of Transfers, Cards and UPI. Once the MPIN is locked it reads "Reset your MPIN", and after the reset the payment or card action carries on with the new PIN.
@@ -282,6 +283,8 @@ Each page clears the link from the address bar once it has acted on it.
   - Server error codes get clear messages. An expired sign-in or sign-up code goes back a step to send a new one, and "Resend" waits as long as the server says.
   - At sign-up, an email that already has an account is reported only after the right code, with a "Log in instead" link.
   - A payment the server is still processing is retried with the same key.
+  - Add payee: if the server refuses (for example, more than 5 new payees in 24 hours), the sheet shows its message and stays open. Marking a payee as a favourite says so if it fails.
+  - Bills and recharges show the server's message for its limits: ₹50,000 in total to payees and billers added in the last 24 hours, ₹5,000 for 24 hours after an MPIN reset, the daily limit, at most 5 new billers a day, and paying ahead of a bill up to the category's largest bill.
 - **Notifications:** credit, debit and security alerts are written by the server along with the payment; the app just fetches them.
 - **Wording in http mode:** text that only made sense for in-browser demo data now says where data is kept.
   - Settings → Privacy says accounts and payments are on NexaBank's servers, and preferences stay in this browser.
@@ -290,6 +293,7 @@ Each page clears the link from the address bar once it has acted on it.
 - **Fix:** a sheet opened from another sheet (such as the MPIN prompt over a Pay sheet) now always shows on top.
 - **Payments:** every call that moves money sends a fresh `Idempotency-Key`, so a retry can never charge twice.
 - **Cards:** reveal (number and CVV come from the server), block, replace, pay the card bill, and redeem points.
+  - Unfreezing a card, turning a control on (online, international, tap to pay, ATM) or raising the daily limit asks for the MPIN, so a stolen session can't open a card up. "Undo" after a freeze asks too. Freezing, turning a control off or lowering the limit needs no PIN. Closing the PIN sheet leaves the card as it was.
 - **Savings:**
   - Deleting a goal refunds its savings in one call.
   - The server sets the FD rate.
@@ -298,7 +302,8 @@ Each page clears the link from the address bar once it has acted on it.
   - Nexa AI's recharge answer mentions your number only when it has all 10 digits.
 - **Fix:** after revealing card details, the next MPIN prompt on Cards (e.g. Block card) opened already filled and stuck. The pad is now cleared each time it opens.
 - **Checks:** mock and backend builds are clean, and the smoke test passes 10/10 (it now also covers reveal, block → replace and card bill payment). A Settings check (change MPIN, a wrong current MPIN, the device list) passes in mock mode.
-  - An http-mode check runs the backend build against a fake API in the browser. It passes 9/9: sign-in, a reload bringing the session back, an MPIN locked after 3 wrong tries, then reset (a wrong password first) with the transfer completing, "Forgot MPIN?" on Cards, the device list (phone icon for iOS, a device already gone just refreshes the list), change password, the http-mode wording, and no credit, debit or security notifications posted by the app.
+  - An http-mode check runs the backend build against a fake API in the browser. It passes 16/16: sign-in, a reload bringing the session back, an MPIN locked after 3 wrong tries, then reset (a wrong password first) with the transfer completing, "Forgot MPIN?" on Cards, the device list (phone icon for iOS, a device already gone just refreshes the list), change password, the http-mode wording, and no credit, debit or security notifications posted by the app.
+  - Card controls in that check: freezing and turning tap to pay off need no PIN. Unfreezing, "Undo", turning international on and a higher daily limit ask for it. Closing the sheet puts the card back with no error. A PIN the server asks for that the app didn't expect (the card was frozen on another device) gets the same sheet. A refused payee shows the server's message.
   - A live pass ran the backend build against the real dev backend, on a scratch database. All of these work:
     - Sign-in with password and OTP, and a reload bringing the session back from the refresh cookie.
     - A ₹500 transfer to a saved payee with the MPIN, then the transfer in the account history and the server's debit alert in the bell.
@@ -381,6 +386,7 @@ The table below is the original proposal; the frontend now also calls the routes
 | POST | `/api/v1/cards/{id}/replace` | `replaceCard` | — |
 | POST | `/api/v1/cards/{id}/pay` `{ amount, fromAccountId }` | `payCard` | PAYMENT |
 | POST | `/api/v1/cards/{id}/redeem` | `redeemCard` | — |
+| PATCH | `/api/v1/cards/{id}` that loosens the card (unfreeze, a control turned on, a higher daily limit) | `updateCard` | CARD_CONTROLS |
 | DELETE | `/api/v1/goals/{id}?refundTo=` | `deleteGoal` | — |
 | GET | `/api/v1/notifications` | `getNotifications` | — |
 

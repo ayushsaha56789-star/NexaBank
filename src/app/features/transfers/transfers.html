@@ -368,6 +368,9 @@
       Add to favourites
     </label>
     <div class="callout"><nx-icon name="clock" [size]="18" /><span>For your safety, new payees can receive up to ₹50,000 in the first 24 hours.</span></div>
+    @if (npError()) {
+      <div class="callout danger" role="alert"><nx-icon name="circle-alert" [size]="18" /><span>{{ npError() }}</span></div>
+    }
   </div>
   <footer modal-footer>
     <button class="btn btn-ghost" (click)="addOpen.set(false)" [disabled]="npBusy()">Cancel</button>
