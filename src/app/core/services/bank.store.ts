@@ -202,14 +202,18 @@ export class BankStore {
     return saved;
   }
 
-  /** Optimistic card update (controls, freeze, limits). Rolls back on failure. */
+  /**
+   * Optimistic card update (controls, freeze, limits). Rolls back on failure, including a PIN
+   * sheet that was cancelled (http mode asks for the MPIN when the change loosens the card).
+   * Only this card goes back, so a change to another card while the sheet was open stays.
+   */
   async updateCard(card: BankCard): Promise<void> {
-    const prev = this.cards();
+    const before = this.cards().find((c) => c.id === card.id);
     this.cards.update((l) => l.map((c) => (c.id === card.id ? card : c)));
     try {
-      await this.api.updateCard(card);
+      await this.api.updateCard(card, before);
     } catch (e) {
-      this.cards.set(prev);
+      if (before) this.cards.update((l) => l.map((c) => (c.id === card.id && c === card ? before : c)));
       throw e;
     }
   }

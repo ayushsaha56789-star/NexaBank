@@ -1,7 +1,10 @@
 import { Injectable, signal } from '@angular/core';
 
-/** What a step-up MPIN check unlocks (backend/API.md, POST /me/mpin/verify). */
-export type StepUpPurpose = 'PAYMENT' | 'CARD_REVEAL' | 'CARD_BLOCK';
+/**
+ * What a step-up MPIN check unlocks (backend/API.md, POST /me/mpin/verify). CARD_CONTROLS is for a
+ * PATCH /cards/{id} that loosens the card: unfreeze, a control turned on, a higher daily limit.
+ */
+export type StepUpPurpose = 'PAYMENT' | 'CARD_REVEAL' | 'CARD_BLOCK' | 'CARD_CONTROLS';
 
 /**
  * Tokens for http mode, held in memory only, never in LocalStorage, so an injected script

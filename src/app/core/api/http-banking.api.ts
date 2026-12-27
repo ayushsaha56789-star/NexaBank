@@ -8,6 +8,7 @@ import {
   BankSnapshot,
   BillPaymentRequest,
   Biller,
+  CardControls,
   CardSecrets,
   CategoryId,
   Payee,
@@ -92,9 +93,18 @@ export class HttpBankingApi extends BankingApi {
 
   // ── Cards ──
 
-  updateCard(card: BankCard): Promise<BankCard> {
+  async updateCard(card: BankCard, previous?: BankCard): Promise<BankCard> {
     const { frozen, controls, dailyLimit } = card;
-    return this.call(this.http.patch<BankCard>(`${this.base}/cards/${enc(card.id)}`, { frozen, controls, dailyLimit }));
+    const send = (headers?: HttpHeaders) => this.http.patch<BankCard>(`${this.base}/cards/${enc(card.id)}`, { frozen, controls, dailyLimit }, { headers });
+    const reason = previous && loosening(previous, card);
+    if (reason) return this.guarded('CARD_CONTROLS', reason, send, false);
+    try {
+      return await this.call(send());
+    } catch (e) {
+      // The server decides what needs a PIN; if it wants one for a change we didn't flag, ask then.
+      if (!(e instanceof BankingError) || e.code !== 'STEP_UP_REQUIRED') throw e;
+      return this.guarded('CARD_CONTROLS', `Changing ${card.name} ••${card.last4}`, send, false);
+    }
   }
 
   revealCard(cardId: string): Promise<CardSecrets> {
@@ -242,6 +252,29 @@ export async function settle<T>(req: Observable<T>): Promise<T> {
 /** Ids the server made carry its prefix (pay_, bil_, gol_…). Anything else is a new, client-made draft. */
 function isServerId(id: string | undefined, prefix: string): id is string {
   return !!id && id.startsWith(prefix);
+}
+
+const CONTROL_NAMES: Record<keyof CardControls, string> = {
+  online: 'online payments',
+  international: 'international use',
+  contactless: 'tap to pay',
+  atm: 'ATM withdrawals',
+};
+
+/**
+ * What `next` loosens compared with `prev`, as the PIN sheet's reason line, or null if nothing is
+ * loosened: unfreezing, turning a control on or raising the daily limit (the CARD_CONTROLS rule).
+ */
+function loosening(prev: BankCard, next: BankCard): string | null {
+  const card = `${next.name} ••${next.last4}`;
+  const on = (Object.keys(CONTROL_NAMES) as (keyof CardControls)[]).filter((k) => next.controls[k] && !prev.controls[k]);
+  const found = [
+    prev.frozen && !next.frozen ? `Unfreezing ${card}` : '',
+    on.length === 1 ? `Turning on ${CONTROL_NAMES[on[0]]} for ${card}` : on.length ? `Turning on card controls for ${card}` : '',
+    next.dailyLimit > prev.dailyLimit ? `Raising the daily limit on ${card} to ${formatINR(next.dailyLimit, { decimals: false })}` : '',
+  ].filter(Boolean);
+  if (!found.length) return null;
+  return found.length === 1 ? found[0] : `Changing the controls on ${card}`;
 }
 
 function idempotent(): HttpHeaders {

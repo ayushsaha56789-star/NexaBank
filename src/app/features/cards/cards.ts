@@ -409,16 +409,17 @@ export default class CardsPage {
         this.toast.success(`${c.name} frozen`, 'No new payments will go through until you unfreeze it.', {
           label: 'Undo',
           run: () => {
+            // Unfreezing asks for the MPIN in http mode, so Undo can be cancelled too.
             const cur = this.cards().find((x) => x.id === c.id);
-            if (cur) void this.store.updateCard({ ...cur, frozen: false });
+            if (cur) this.store.updateCard({ ...cur, frozen: false }).catch((e) => this.cardFailed(e, 'Could not unfreeze the card'));
           },
         });
         void this.store.notify({ kind: 'security', title: `Card ••${c.last4} frozen`, body: 'You froze this card from the Cards page.', link: '/app/cards' });
       } else {
         this.toast.success(`${c.name} is active again`, 'Payments will work as normal.');
       }
-    } catch {
-      this.toast.error('Could not update the card', 'Please try again.');
+    } catch (e) {
+      this.cardFailed(e, 'Could not update the card');
     } finally {
       this.saving.set(null);
       this.freezeOpen.set(false);
@@ -438,8 +439,8 @@ export default class CardsPage {
       if (key === 'international' && value) {
         void this.store.notify({ kind: 'security', title: 'International use turned on', body: `Card ••${c.last4} can now be used abroad.`, link: '/app/cards' });
       }
-    } catch {
-      this.toast.error('Could not update the control', 'Please try again.');
+    } catch (e) {
+      this.cardFailed(e, 'Could not update the control');
     } finally {
       this.saving.set(null);
     }
@@ -459,11 +460,20 @@ export default class CardsPage {
       this.limitDraft.set(null);
       this.onboarding.complete('card');
       this.toast.success('Daily limit updated', `${c.name} can now spend up to ${formatINR(v, { decimals: false })} a day.`);
-    } catch {
-      this.toast.error('Could not save the limit', 'Please try again.');
+    } catch (e) {
+      this.cardFailed(e, 'Could not save the limit');
     } finally {
       this.saving.set(null);
     }
+  }
+
+  /**
+   * A freeze, control or limit change failed; the store has already put the card back. A PIN
+   * sheet closed without a PIN (http mode, a change that loosens the card) needs no message.
+   */
+  private cardFailed(e: unknown, title: string): void {
+    if (e instanceof BankingError && e.code === 'STEP_UP_CANCELLED') return;
+    this.toast.error(title, e instanceof BankingError ? e.message : 'Please try again.');
   }
 
   // ── Block & replace ──

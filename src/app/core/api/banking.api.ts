@@ -64,8 +64,13 @@ export abstract class BankingApi {
   abstract savePayee(payee: Payee): Promise<Payee>;
   abstract saveBiller(biller: Biller): Promise<Biller>;
 
-  /** Freeze, controls and daily limit only. Other card changes have their own calls below. */
-  abstract updateCard(card: BankCard): Promise<BankCard>;
+  /**
+   * Freeze, controls and daily limit only. Other card changes have their own calls below.
+   * Http mode: a change that loosens the card compared with `previous` (unfreeze, a control turned
+   * on, a higher daily limit) needs a CARD_CONTROLS MPIN check, which the shared PIN sheet asks for.
+   * Tightening needs no PIN. The mock ignores `previous`.
+   */
+  abstract updateCard(card: BankCard, previous?: BankCard): Promise<BankCard>;
   /** Needs a CARD_REVEAL MPIN check first (http mode). */
   abstract revealCard(cardId: string): Promise<CardSecrets>;
   /** Needs a CARD_BLOCK MPIN check first (http mode). */
