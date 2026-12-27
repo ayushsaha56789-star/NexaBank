@@ -8,7 +8,7 @@ import { environment } from '../../../environments/environment';
  * - `http`: the Spring Boot REST API ({@link HttpBankingApi}) at `baseUrl`.
  *
  * The value comes from src/environments: `mock` by default, `http` in the `backend` configuration
- * (`npm run start:backend`), where proxy.conf.json forwards /api to Spring Boot on port 8080,
+ * (`npm run start:backend`), where proxy.conf.json forwards /api to Spring Boot on its dev port 8081,
  * so the browser never needs CORS.
  */
 export interface ApiConfig {

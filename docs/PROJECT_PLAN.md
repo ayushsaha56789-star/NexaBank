@@ -300,7 +300,7 @@ Each page clears the link from the address bar once it has acted on it.
 - **Checks:** mock and backend builds are clean, and the smoke test passes 10/10 (it now also covers reveal, block → replace and card bill payment). A Settings check (change MPIN, a wrong current MPIN, the device list) passes in mock mode.
   - An http-mode check runs the backend build against a fake API in the browser. It passes 9/9: sign-in, a reload bringing the session back, an MPIN locked after 3 wrong tries, then reset (a wrong password first) with the transfer completing, "Forgot MPIN?" on Cards, the device list (phone icon for iOS, a device already gone just refreshes the list), change password, the http-mode wording, and no credit, debit or security notifications posted by the app.
 
-**Backend: in progress.** Spring Boot 4 on Java 21 with MySQL and Flyway, package `com.nexabank`, port 8080. Its API contract will live in `backend/API.md`.
+**Backend: in progress.** Spring Boot 4 on Java 21 with MySQL and Flyway, package `com.nexabank`. The dev profile listens on 8081 (`PORT` overrides it; production defaults to 8080). Its API contract will live in `backend/API.md`.
 
 ---
 
@@ -332,7 +332,7 @@ Each page clears the link from the address bar once it has acted on it.
 2. ✅ `core/api/api.config.ts`: set `DEFAULT_API_CONFIG.mode` to `'http'` (and `baseUrl`) to switch. `app.config.ts` picks the implementation; no component changes.
 3. ✅ `core/api/auth.interceptor.ts`: adds `Authorization: Bearer <token>` from memory (`AuthTokens`) and sends cookies only on `/auth/*` calls. On a 401 it refreshes once and retries; if that fails it signs out.
 4. ✅ `AuthService` calls `/api/v1/auth/*` (login → OTP, register → OTP, refresh and logout with `X-Requested-With: NexaBank`). It verifies the MPIN with `POST /me/mpin/verify` and keeps the step-up token for the next guarded call.
-5. ✅ `proxy.conf.json` forwards `/api` to `http://localhost:8080`. `ng serve --configuration backend` (`npm run start:backend`) uses it together with `environment.backend.ts`.
+5. ✅ `proxy.conf.json` forwards `/api` to `http://localhost:8081`, the backend dev port. `ng serve --configuration backend` (`npm run start:backend`) uses it together with `environment.backend.ts`.
 6. ⏳ The Spring Boot service itself (see Phase 11).
 
 ### 6.2 REST endpoints
@@ -392,7 +392,7 @@ Use `DECIMAL(15,2)` for all money columns. Write transfers in a single transacti
 npm install
 npm start          # http://localhost:4200
 npm run build      # production build → dist/nexabank/browser
-npm run start:backend   # same app against the Spring Boot API on :8080 (via proxy.conf.json)
+npm run start:backend   # same app against the Spring Boot API on :8081 (via proxy.conf.json)
 ```
 
 **Deploy on Render:** `render.yaml` defines a static site. In the Render dashboard choose New → Blueprint, pick this repo and Apply. Render runs `npm ci && npm run build` on Node 24, publishes `dist/nexabank/browser`, and rewrites every route to `index.html`. Each push to `main` redeploys. **Live:** https://nexabank-9qhs.onrender.com
