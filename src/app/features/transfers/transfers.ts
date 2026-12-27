@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { BankingError } from '../../core/api/banking.api';
 import { IFSC_BANKS } from '../../core/data/mock-data';
 import { Payee, Transaction, TransferRequest } from '../../core/models/banking.models';
 import { AuthService, PinCheck } from '../../core/services/auth.service';
@@ -9,6 +10,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { TooltipDirective } from '../../shared/directives/tooltip.directive';
 import { AgoPipe, MaskPipe, formatINR } from '../../shared/pipes/inr.pipe';
 import { Avatar } from '../../shared/ui/avatar';
+import { ForgotMpin, MPIN_LOCKED_HINT } from '../../shared/ui/forgot-mpin';
 import { Icon } from '../../shared/ui/icon';
 import { Modal } from '../../shared/ui/modal';
 import { Money } from '../../shared/ui/money';
@@ -43,7 +45,7 @@ const IFSC_RE = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 
 @Component({
   selector: 'nx-transfers',
-  imports: [RouterLink, DatePipe, Icon, Money, Modal, Avatar, PinPad, SuccessReceipt, TxnDetail, TooltipDirective, MaskPipe, AgoPipe],
+  imports: [RouterLink, DatePipe, Icon, Money, Modal, Avatar, PinPad, ForgotMpin, SuccessReceipt, TxnDetail, TooltipDirective, MaskPipe, AgoPipe],
   templateUrl: './transfers.html',
   styleUrl: './transfers.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -122,6 +124,8 @@ export default class TransfersPage {
   protected readonly verifying = signal(false);
   protected readonly attempts = signal(0);
   protected readonly authError = signal('');
+  /** Http mode: the server locked the MPIN; the PIN step offers "Reset your MPIN". */
+  protected readonly pinLocked = signal(false);
   protected readonly submitError = signal('');
 
   // ── Step 5: done ──
@@ -207,6 +211,7 @@ export default class TransfersPage {
     this.authError.set('');
     this.submitError.set('');
     this.attempts.set(0);
+    this.pinLocked.set(false);
     this.step.set(3);
     setTimeout(() => (document.querySelector('nx-pin-pad') as HTMLElement | null)?.focus(), 60);
   }
@@ -217,6 +222,7 @@ export default class TransfersPage {
       check = await this.auth.verifyPin(pin, 'PAYMENT');
     } catch (e) {
       this.pad()?.reject();
+      if (e instanceof BankingError && e.code === 'MPIN_LOCKED') this.pinLocked.set(true);
       this.authError.set((e as Error).message);
       return;
     }
@@ -224,6 +230,12 @@ export default class TransfersPage {
       this.attempts.update((n) => n + 1);
       const left = check.attemptsLeft ?? 3 - this.attempts();
       this.pad()?.reject();
+      if (left <= 0 && this.auth.remote) {
+        // The server has locked the MPIN; starting again would not help, resetting it does.
+        this.pinLocked.set(true);
+        this.authError.set(MPIN_LOCKED_HINT);
+        return;
+      }
       if (left <= 0) {
         this.authError.set('');
         this.step.set(2);

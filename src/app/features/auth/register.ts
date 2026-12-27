@@ -38,6 +38,8 @@ export default class RegisterPage {
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  /** Http mode: sign-ups are stored on the server, so the terms say so. */
+  protected readonly remote = this.auth.remote;
 
   protected readonly steps: StepMeta[] = [
     { id: 'about', label: 'About you', icon: 'user-round' },

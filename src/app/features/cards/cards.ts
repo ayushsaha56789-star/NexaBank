@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { BankingError } from '../../core/api/banking.api';
 import { CATEGORIES } from '../../core/data/categories';
 import { BankCard, CardControls, CardSecrets, MIN_REDEEM_POINTS, REWARD_POINT_VALUE, Transaction } from '../../core/models/banking.models';
 import { AuthService, PinCheck } from '../../core/services/auth.service';
@@ -11,6 +12,7 @@ import { ProgressRing } from '../../shared/charts/progress-ring';
 import { TooltipDirective } from '../../shared/directives/tooltip.directive';
 import { formatINR } from '../../shared/pipes/inr.pipe';
 import { BankCardVisual } from '../../shared/ui/bank-card';
+import { ForgotMpin, MPIN_LOCKED_HINT } from '../../shared/ui/forgot-mpin';
 import { Icon } from '../../shared/ui/icon';
 import { Modal } from '../../shared/ui/modal';
 import { Money } from '../../shared/ui/money';
@@ -48,7 +50,7 @@ const MIN_REDEEM = MIN_REDEEM_POINTS;
 
 @Component({
   selector: 'nx-cards',
-  imports: [RouterLink, DatePipe, Icon, Money, Modal, PinPad, SuccessReceipt, TxnDetail, ProgressRing, BankCardVisual, TooltipDirective],
+  imports: [RouterLink, DatePipe, Icon, Money, Modal, PinPad, ForgotMpin, SuccessReceipt, TxnDetail, ProgressRing, BankCardVisual, TooltipDirective],
   templateUrl: './cards.html',
   styleUrl: './cards.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -165,6 +167,8 @@ export default class CardsPage {
   protected readonly pinOpen = signal(false);
   protected readonly pinPurpose = signal<PinPurpose>('reveal');
   protected readonly pinError = signal('');
+  /** Http mode: the server locked the MPIN; the PIN sheet offers "Reset your MPIN". */
+  protected readonly pinLocked = signal(false);
   protected readonly pinBusy = signal(false);
   private attempts = 0;
 
@@ -303,6 +307,7 @@ export default class CardsPage {
   private openPin(purpose: PinPurpose): void {
     this.pinPurpose.set(purpose);
     this.pinError.set('');
+    this.pinLocked.set(false);
     this.attempts = 0;
     // The pad outlives the sheet (projected content), so drop the last PIN or it opens full.
     this.pad()?.clear();
@@ -316,6 +321,7 @@ export default class CardsPage {
       check = await this.auth.verifyPin(pin, this.pinPurpose() === 'block' ? 'CARD_BLOCK' : 'CARD_REVEAL');
     } catch (e) {
       this.pad()?.reject();
+      if (e instanceof BankingError && e.code === 'MPIN_LOCKED') this.pinLocked.set(true);
       this.pinError.set((e as Error).message);
       return;
     }
@@ -323,6 +329,12 @@ export default class CardsPage {
       this.attempts++;
       this.pad()?.reject();
       const left = check.attemptsLeft ?? 3 - this.attempts;
+      if (left <= 0 && this.auth.remote) {
+        // The server has locked the MPIN; keep the sheet open so it can be reset here.
+        this.pinLocked.set(true);
+        this.pinError.set(MPIN_LOCKED_HINT);
+        return;
+      }
       if (left <= 0) {
         this.pinOpen.set(false);
         this.toast.error('Too many wrong attempts', 'For your security, try again in a moment.');

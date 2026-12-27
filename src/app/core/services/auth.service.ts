@@ -81,7 +81,8 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly tokens = inject(AuthTokens);
   private readonly api = inject(API_CONFIG);
-  private readonly remote = this.api.mode === 'http';
+  /** Talking to the Spring Boot API (http mode) rather than the in-browser mock. */
+  readonly remote = this.api.mode === 'http';
   private readonly mpinSetup = inject(MpinSetup);
 
   /** In http mode the session is rebuilt from /auth/refresh, so nothing about it is stored. */

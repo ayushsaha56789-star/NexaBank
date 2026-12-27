@@ -273,6 +273,7 @@ Each page clears the link from the address bar once it has acted on it.
   - A correct MPIN returns a single-use step-up token for the action: payment, card reveal or card block.
   - Screens with no PIN step of their own (bills, recharges, card bill) get a shared MPIN sheet. A wrong PIN shows the attempts left; a locked MPIN shows a clear message.
   - An account with no MPIN yet is asked to set one (account password, then the new PIN twice) and the payment carries on. "Forgot MPIN?" uses the same sheet, and it also clears a lock.
+  - "Forgot MPIN?" is also on the PIN step of Transfers, Cards and UPI. Once the MPIN is locked it reads "Reset your MPIN", and after the reset the payment or card action carries on with the new PIN.
   - Changing the MPIN in Settings sends the current and new PIN together; the server checks both.
 - **Settings → Security:**
   - The list of signed-in devices comes from the server. A device can be signed out, or all the others at once; signing out this device logs you out.
@@ -282,6 +283,10 @@ Each page clears the link from the address bar once it has acted on it.
   - At sign-up, an email that already has an account is reported only after the right code, with a "Log in instead" link.
   - A payment the server is still processing is retried with the same key.
 - **Notifications:** credit, debit and security alerts are written by the server along with the payment; the app just fetches them.
+- **Wording in http mode:** text that only made sense for in-browser demo data now says where data is kept.
+  - Settings → Privacy says accounts and payments are on NexaBank's servers, and preferences stay in this browser.
+  - "Reset demo data" is hidden, and that section is called "Getting started".
+  - The sign-up terms and the landing page FAQ say accounts are kept on NexaBank's demo server, so use made-up details.
 - **Fix:** a sheet opened from another sheet (such as the MPIN prompt over a Pay sheet) now always shows on top.
 - **Payments:** every call that moves money sends a fresh `Idempotency-Key`, so a retry can never charge twice.
 - **Cards:** reveal (number and CVV come from the server), block, replace, pay the card bill, and redeem points.
@@ -291,6 +296,7 @@ Each page clears the link from the address bar once it has acted on it.
 - **Profile:** in http mode, name, email and mobile are locked by KYC; address and city can be edited.
 - **Fix:** after revealing card details, the next MPIN prompt on Cards (e.g. Block card) opened already filled and stuck. The pad is now cleared each time it opens.
 - **Checks:** mock and backend builds are clean, and the smoke test passes 10/10 (it now also covers reveal, block → replace and card bill payment). A Settings check (change MPIN, a wrong current MPIN, the device list) passes in mock mode.
+  - An http-mode check runs the backend build against a fake API in the browser. It passes 9/9: sign-in, a reload bringing the session back, an MPIN locked after 3 wrong tries, then reset (a wrong password first) with the transfer completing, "Forgot MPIN?" on Cards, the device list (phone icon for iOS, a device already gone just refreshes the list), change password, the http-mode wording, and no credit, debit or security notifications posted by the app.
 
 **Backend: in progress.** Spring Boot 4 on Java 21 with MySQL and Flyway, package `com.nexabank`, port 8080. Its API contract will live in `backend/API.md`.
 
@@ -356,6 +362,11 @@ The table below is the original proposal; the frontend now also calls the routes
 | POST | `/api/v1/auth/refresh`, `/auth/logout` | session restore, logout | — |
 | POST | `/api/v1/me/mpin/verify` `{ mpin, purpose }` | step-up token (120 s, single use) | — |
 | PUT | `/api/v1/me/mpin` | change MPIN | — |
+| POST | `/api/v1/me/mpin` `{ password, newMpin }` | set a first MPIN, or reset a forgotten or locked one | — |
+| GET | `/api/v1/me` | whether an MPIN is set | — |
+| PUT | `/api/v1/me/password` | change password (signs out other devices) | — |
+| GET, DELETE | `/api/v1/me/sessions`, `/me/sessions/{id}` | signed-in devices, sign one out | — |
+| POST | `/api/v1/me/sessions/revoke-others` | sign out everywhere else | — |
 | POST | `/api/v1/cards/{id}/reveal` | `revealCard` | CARD_REVEAL |
 | POST | `/api/v1/cards/{id}/block` `{ reason }` | `blockCard` | CARD_BLOCK |
 | POST | `/api/v1/cards/{id}/replace` | `replaceCard` | — |

@@ -10,6 +10,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { TooltipDirective } from '../../shared/directives/tooltip.directive';
 import { AgoPipe, InrPipe, MaskPipe, formatINR } from '../../shared/pipes/inr.pipe';
 import { Avatar } from '../../shared/ui/avatar';
+import { ForgotMpin, MPIN_LOCKED_HINT } from '../../shared/ui/forgot-mpin';
 import { Icon } from '../../shared/ui/icon';
 import { Modal } from '../../shared/ui/modal';
 import { Money } from '../../shared/ui/money';
@@ -63,7 +64,7 @@ type Step = 'amount' | 'pin' | 'done';
 
 @Component({
   selector: 'nx-upi',
-  imports: [Icon, Money, Avatar, Modal, PinPad, SuccessReceipt, TxnDetail, TooltipDirective, AgoPipe, MaskPipe, InrPipe, RouterLink],
+  imports: [Icon, Money, Avatar, Modal, PinPad, ForgotMpin, SuccessReceipt, TxnDetail, TooltipDirective, AgoPipe, MaskPipe, InrPipe, RouterLink],
   templateUrl: './upi.html',
   styleUrl: './upi.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -154,6 +155,8 @@ export default class UpiPage {
   protected readonly busy = signal(false);
   protected readonly flowError = signal('');
   protected readonly pinError = signal('');
+  /** Http mode: the server locked the MPIN; the PIN step offers "Reset your MPIN". */
+  protected readonly pinLocked = signal(false);
   protected readonly pinTries = signal(0);
   protected readonly result = signal<{ reference: string; rows: ReceiptRow[]; title: string; amount: number; date: string } | null>(null);
   private readonly pad = viewChild<PinPad>('pad');
@@ -339,6 +342,7 @@ export default class UpiPage {
       return;
     }
     this.pinError.set('');
+    this.pinLocked.set(false);
     this.step.set('pin');
     setTimeout(() => (document.querySelector('nx-pin-pad') as HTMLElement | null)?.focus(), 60);
   }
@@ -349,6 +353,7 @@ export default class UpiPage {
       check = await this.auth.verifyPin(pin, 'PAYMENT');
     } catch (e) {
       this.pad()?.reject();
+      if (e instanceof BankingError && e.code === 'MPIN_LOCKED') this.pinLocked.set(true);
       this.pinError.set((e as Error).message);
       return;
     }
@@ -356,6 +361,12 @@ export default class UpiPage {
       this.pinTries.update((n) => n + 1);
       const left = check.attemptsLeft ?? 3 - this.pinTries();
       this.pad()?.reject();
+      if (left <= 0 && this.auth.remote) {
+        // The server has locked the MPIN; keep the sheet open so it can be reset here.
+        this.pinLocked.set(true);
+        this.pinError.set(MPIN_LOCKED_HINT);
+        return;
+      }
       if (left <= 0) {
         this.pinError.set('');
         this.flowOpen.set(false);

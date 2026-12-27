@@ -232,6 +232,7 @@
             } @else if (authError()) {
               <p class="err center" role="alert"><nx-icon name="circle-alert" [size]="15" /> {{ authError() }}</p>
             }
+            <nx-forgot-mpin [locked]="pinLocked()" [disabled]="verifying()" (pinReset)="onPin($event)" />
             <div class="callout brand demo"><nx-icon name="key-round" [size]="18" /><span>Demo MPIN: <strong>{{ demoPin }}</strong>. Never share your real PIN with anyone, including bank staff.</span></div>
             <button class="btn btn-ghost btn-sm" (click)="go(2)" [disabled]="verifying()">Cancel</button>
           </div>

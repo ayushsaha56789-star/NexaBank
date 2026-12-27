@@ -575,10 +575,17 @@
 
             <div class="callout">
               <nx-icon name="shield" [size]="18" />
-              <div>
-                <strong>Your data stays on this device</strong>
-                <p>This is a demo. Everything is fictional and kept in your browser’s local storage. Nothing is sent to a server.</p>
-              </div>
+              @if (remote) {
+                <div>
+                  <strong>Where your data lives</strong>
+                  <p>Your accounts, payments and cards are kept by NexaBank’s servers. Preferences like theme, language, privacy mode and your assistant chat stay in this browser.</p>
+                </div>
+              } @else {
+                <div>
+                  <strong>Your data stays on this device</strong>
+                  <p>This is a demo. Everything is fictional and kept in your browser’s local storage. Nothing is sent to a server.</p>
+                </div>
+              }
             </div>
           </div>
         }
@@ -623,15 +630,17 @@
             </div>
 
             <div class="card danger-zone">
-              <div class="card-head"><h3>Account and demo data</h3></div>
-              <div class="set-row">
-                <span class="icon-tile sm"><nx-icon name="refresh-cw" [size]="16" /></span>
-                <div class="grow">
-                  <strong>Reset demo data</strong>
-                  <span class="meta">Put balances, transactions, cards and payees back to the start. You stay signed in.</span>
+              <div class="card-head"><h3>{{ remote ? 'Account' : 'Account and demo data' }}</h3></div>
+              @if (!remote) {
+                <div class="set-row">
+                  <span class="icon-tile sm"><nx-icon name="refresh-cw" [size]="16" /></span>
+                  <div class="grow">
+                    <strong>Reset demo data</strong>
+                    <span class="meta">Put balances, transactions, cards and payees back to the start. You stay signed in.</span>
+                  </div>
+                  <button class="btn btn-outline btn-sm danger-text" (click)="resetOpen.set(true)">Reset</button>
                 </div>
-                <button class="btn btn-outline btn-sm danger-text" (click)="resetOpen.set(true)">Reset</button>
-              </div>
+              }
               <div class="set-row">
                 <span class="icon-tile sm"><nx-icon name="log-out" [size]="16" /></span>
                 <div class="grow">

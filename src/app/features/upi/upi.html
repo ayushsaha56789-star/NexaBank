@@ -384,6 +384,7 @@
         } @else if (pinError()) {
           <p class="pin-status neg"><nx-icon name="circle-alert" [size]="14" /> {{ pinError() }}</p>
         }
+        <nx-forgot-mpin [locked]="pinLocked()" [disabled]="busy()" (pinReset)="onPin($event)" />
         <div class="callout brand demo-hint">
           <nx-icon name="key-round" [size]="16" />
           <span>Demo UPI PIN (same as your MPIN): <b class="num">{{ demoPin }}</b>. Your real PIN is never stored by NexaBank.</span>

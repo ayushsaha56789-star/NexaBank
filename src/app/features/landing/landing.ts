@@ -109,7 +109,12 @@ export default class LandingPage {
   protected readonly priceOf = (t: Tier) => (this.yearly() ? Math.round(t.monthly * 10) : t.monthly);
 
   protected readonly faqs: Faq[] = [
-    { q: 'Is NexaBank a real bank?', a: 'NexaBank is a demo app built to show a modern banking experience. All names, numbers and transactions are fictional, and nothing you enter leaves your browser.' },
+    {
+      q: 'Is NexaBank a real bank?',
+      a: this.auth.remote
+        ? 'NexaBank is a demo app built to show a modern banking experience. All names, numbers and transactions are fictional and no real money moves. Accounts are kept on NexaBank’s demo server, so please don’t enter your real personal details.'
+        : 'NexaBank is a demo app built to show a modern banking experience. All names, numbers and transactions are fictional, and nothing you enter leaves your browser.',
+    },
     { q: 'How long does it take to open an account?', a: 'About two minutes. Enter your details, verify your mobile number with a one-time code, choose a password and you’re in, with a virtual card ready to use.' },
     { q: 'Is there a minimum balance?', a: 'No. Standard accounts have zero minimum balance and no monthly fees. Plus and Premier are optional upgrades you can cancel any time.' },
     { q: 'Can I use UPI with any app?', a: 'Yes. Your NexaBank UPI ID works with every UPI app and merchant QR code in India. You can also scan and pay right inside NexaBank.' },

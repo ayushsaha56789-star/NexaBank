@@ -186,7 +186,11 @@
             </label>
             @if (termsOpen()) {
               <div class="terms-box" animate.enter="anim-fade-in">
-                NexaBank is a demo app. Your details stay in this browser’s local storage, are never sent anywhere and can be cleared from Settings at any time.
+                @if (remote) {
+                  NexaBank is a demo app. Your details are kept on NexaBank’s demo server, and all money in it is fictional. Please use made-up details, not your real ones.
+                } @else {
+                  NexaBank is a demo app. Your details stay in this browser’s local storage, are never sent anywhere and can be cleared from Settings at any time.
+                }
               </div>
             }
             @if (err('terms')) {

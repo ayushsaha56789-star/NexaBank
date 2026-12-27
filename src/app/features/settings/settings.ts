@@ -162,9 +162,11 @@ export default class SettingsPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
-  protected readonly sections = SECTIONS;
+  // Http mode has no demo data to reset: that section is just the intro, tour and log out.
+  protected readonly sections =
+    inject(API_CONFIG).mode === 'http' ? SECTIONS.map((s) => (s.id === 'data' ? { ...s, label: 'Getting started', hint: 'Tour, checklist and log out' } : s)) : SECTIONS;
   protected readonly section = signal<SectionId>('profile');
-  protected readonly current = computed(() => SECTIONS.find((s) => s.id === this.section())!);
+  protected readonly current = computed(() => this.sections.find((s) => s.id === this.section())!);
 
   // ── Profile ──
   protected readonly profile = this.store.profile;

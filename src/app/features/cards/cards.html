@@ -357,6 +357,7 @@
     @if (pinError()) {
       <p class="err"><nx-icon name="circle-alert" [size]="14" /> {{ pinError() }}</p>
     }
+    <nx-forgot-mpin [locked]="pinLocked()" [disabled]="pinBusy()" (pinReset)="onPin($event)" />
     @if (pinBusy()) {
       <p class="busy"><span class="spinner"></span> {{ pinPurpose() === 'block' ? 'Blocking card…' : 'Loading card details…' }}</p>
     }
