@@ -55,6 +55,7 @@
   td { padding: 1.7mm 3mm; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink-2); }
   tr:last-child td { border-bottom: 0; }
   td:first-child { color: var(--ink); font-weight: 600; }
+  table.compact td { padding: 1.1mm 3mm; } table.compact { margin-bottom: 3mm; }
   tr { break-inside: avoid; }
 
   /* Badges */
@@ -111,8 +112,8 @@
 
   pre.tree { font: 500 8.3pt/1.5 'Cascadia Mono', Consolas, monospace; background: #0f1024; color: #d6d8f5; padding: 4mm 5mm; border-radius: 3.5mm; margin: 2mm 0 4mm; white-space: pre; break-inside: avoid; }
   pre.tree .c { color: #8b8fb8; }
-  .flow { display: flex; align-items: center; gap: 2mm; margin: 3mm 0 5mm; flex-wrap: wrap; }
-  .flow .node { border: 1px solid var(--line); border-radius: 2.5mm; padding: 2.5mm 3.5mm; font: 600 8.8pt Inter, sans-serif; background: #fff; box-shadow: 0 1mm 3mm -1.5mm rgba(20,21,43,.12); }
+  .flow { display: flex; align-items: center; gap: 1.6mm; margin: 3mm 0 5mm; flex-wrap: wrap; }
+  .flow .node { border: 1px solid var(--line); border-radius: 2.5mm; padding: 2.5mm 2.6mm; font: 600 8.4pt Inter, sans-serif; background: #fff; box-shadow: 0 1mm 3mm -1.5mm rgba(20,21,43,.12); }
   .flow .node small { display: block; font-weight: 400; color: var(--ink-3); font-size: 7.5pt; }
   .flow .node.hl { background: var(--grad); color: #fff; border-color: transparent; }
   .flow .node.hl small { color: rgba(255,255,255,.8); }
@@ -131,17 +132,17 @@
     NexaBank
   </div>
   <h1>Project Plan &amp;<br /><span>Phase Breakdown</span></h1>
-  <p class="sub">A premium, next-generation digital banking frontend built with the latest Angular. This document covers the full project and exactly what will be done in each of its 12 phases, from the foundation to Spring Boot + MySQL backend integration.</p>
+  <p class="sub">A premium, next-generation digital bank built with the latest Angular and its own Spring Boot + MySQL backend. This document covers the full project and exactly what was done in each of its 12 phases, from the foundation to backend integration.</p>
 
   <div class="cover-stats">
     <div class="cover-stat"><div class="k">Phases</div><div class="v">12</div></div>
-    <div class="cover-stat"><div class="k">Completed</div><div class="v">11</div></div>
-    <div class="cover-stat"><div class="k">In progress</div><div class="v">1</div></div>
+    <div class="cover-stat"><div class="k">Completed</div><div class="v">12</div></div>
+    <div class="cover-stat"><div class="k">Server tests</div><div class="v">248</div></div>
     <div class="cover-stat"><div class="k">Screens</div><div class="v">15</div></div>
   </div>
   <div class="cover-progress">
-    <div class="bar"><span style="width: 92%"></span></div>
-    <div class="cover-meta"><span>Overall progress · 11 of 12 phases complete (92%)</span><span>Version 1.7 · 14 December 2026</span></div>
+    <div class="bar"><span style="width: 100%"></span></div>
+    <div class="cover-meta"><span>Overall progress · 12 of 12 phases complete (100%)</span><span>Version 1.8 · 27 December 2026</span></div>
   </div>
 </section>
 
@@ -149,7 +150,7 @@
 <section class="section">
   <div class="eyebrow">01 · Overview</div>
   <h2>What we are building</h2>
-  <p class="lead"><b>NexaBank</b> is a retail digital bank for India, built in the style of modern fintech apps such as Revolut, Monzo and Fi. It must look and feel like a commercial product: premium visuals, smooth motion, and every button working. The current scope is the <b>frontend only</b>, with realistic fictional Indian data in INR. It is structured so that a Java Spring Boot + MySQL backend can be connected later without rewriting the UI.</p>
+  <p class="lead"><b>NexaBank</b> is a retail digital bank for India, built in the style of modern fintech apps such as Revolut, Monzo and Fi. It must look and feel like a commercial product: premium visuals, smooth motion, and every button working. It runs in two modes. By default, and on the live site, it uses realistic fictional Indian data in INR held in the browser. With one setting it runs against its own <b>Java Spring Boot + MySQL backend</b>, which was connected without rewriting the UI.</p>
 
   <table>
     <tr><th style="width:32%">Item</th><th>Detail</th></tr>
@@ -159,8 +160,8 @@
     <tr><td>Architecture</td><td>Standalone components, Signals, zoneless change detection, OnPush by default, lazy-loaded routes</td></tr>
     <tr><td>Styling</td><td>SCSS design tokens, CSS custom properties, glassmorphism, gradients, light and dark themes</td></tr>
     <tr><td>Icons &amp; charts</td><td>Lucide icons through our own <code>&lt;nx-icon&gt;</code>; hand-built SVG charts (no chart library)</td></tr>
-    <tr><td>Data &amp; persistence</td><td>Mock banking API with realistic latency; theme, language, onboarding progress, session and banking data saved in LocalStorage</td></tr>
-    <tr><td>Backend (later)</td><td>Spring Boot REST API + MySQL, plugged in behind the <code>BankingApi</code> abstraction</td></tr>
+    <tr><td>Data &amp; persistence</td><td>Demo mode: mock banking API with realistic latency, data saved in LocalStorage. Http mode: accounts and payments in MySQL through the backend; theme, language and onboarding stay in the browser</td></tr>
+    <tr><td>Backend</td><td>Spring Boot 4.2 on Java 21 + MySQL with Flyway (<code>backend/</code>), plugged in behind the <code>BankingApi</code> abstraction</td></tr>
     <tr><td>Demo login</td><td><code>aarav.sharma@example.com</code> · password <code>Nexa@2026</code> · OTP <code>246810</code> · transaction PIN <code>1234</code></td></tr>
   </table>
 
@@ -170,7 +171,7 @@
     <div class="card"><h4>Everything works</h4><p>Every button, form and flow does something real: balances change, transactions appear and receipts are shown.</p></div>
     <div class="card"><h4>Easy for first-time users</h4><p>Welcome flow, guided tour, checklist, tooltips on banking terms, guided transfers, FAQs and a Help Center.</p></div>
     <div class="card"><h4>Fast &amp; modern code</h4><p>Signals, standalone components, lazy routes, zoneless change detection and a clean separation of layers.</p></div>
-    <div class="card"><h4>Backend-ready</h4><p>Models mirror Spring Boot DTOs. Swapping the mock API for the HTTP API is a one-line change.</p></div>
+    <div class="card"><h4>Real backend</h4><p>A Spring Boot + MySQL server with sign-in, MPIN checks, limits and an audit log. Switching from demo data to it is one setting.</p></div>
     <div class="card"><h4>Accessible</h4><p>Keyboard support, focus rings, labels, contrast checks and reduced-motion support.</p></div>
   </div>
 
@@ -217,11 +218,12 @@
       <li>Nexa AI assistant, Help Center, settings</li>
       <li>Light / dark mode, English / Hindi, responsive layout</li>
       <li>Onboarding: welcome flow, tour, checklist, tooltips</li>
+      <li>Spring Boot + MySQL backend with security, limits and audit</li>
     </ul></div>
     <div class="card"><h4 style="color:var(--neg, #d43c57)">Out of scope (for now)</h4><ul>
       <li>Real money movement and real bank integrations</li>
-      <li>Real authentication, KYC and payment gateways</li>
-      <li>Backend server and database (planned for Phase 11)</li>
+      <li>Real KYC checks and payment gateways</li>
+      <li>Hosting the backend online (the live site uses demo data)</li>
       <li>Native mobile apps</li>
     </ul></div>
   </div>
@@ -230,7 +232,7 @@
 ├─ styles/                <span class="c">design tokens, base styles, global components</span>
 └─ app/
    ├─ core/
-   │  ├─ api/             <span class="c">BankingApi contract + MockBankingApi (LocalStorage)</span>
+   │  ├─ api/             <span class="c">BankingApi contract + MockBankingApi + HttpBankingApi</span>
    │  ├─ data/            <span class="c">seed data, categories, bill providers, IFSC banks</span>
    │  ├─ models/          <span class="c">domain models (mirror Spring Boot DTOs)</span>
    │  ├─ services/        <span class="c">BankStore, Auth, Theme, I18n, Onboarding, Toast, Storage</span>
@@ -241,15 +243,20 @@
    │  ├─ pipes/           <span class="c">inr, mask, ago</span>
    │  └─ directives/      <span class="c">tooltip, click-outside</span>
    ├─ layout/             <span class="c">app shell: sidebar, top bar, bottom nav, command palette, tour</span>
-   └─ features/           <span class="c">one lazy-loaded folder per page</span></pre>
+   └─ features/           <span class="c">one lazy-loaded folder per page</span>
+backend/                  <span class="c">Spring Boot 4.2 · Java 21 · com.nexabank</span>
+├─ src/main/java/…        <span class="c">auth, transfers, cards, bills, goals, admin, audit…</span>
+├─ src/main/resources/    <span class="c">config + Flyway migrations V1 (schema) and V2 (hardening)</span>
+├─ src/test/java/…        <span class="c">unit tests + integration tests against real MySQL</span>
+└─ API.md, README.md      <span class="c">the HTTP contract; running and the security model</span></pre>
 
   <h4>Data flow</h4>
   <div class="flow">
     <div class="node">Component<small>reads signals</small></div><span class="arr">→</span>
     <div class="node hl">BankStore<small>signals + computed</small></div><span class="arr">→</span>
     <div class="node">BankingApi<small>abstract contract</small></div><span class="arr">→</span>
-    <div class="node">MockBankingApi<small>today · LocalStorage</small></div><span class="arr">/</span>
-    <div class="node">HttpBankingApi<small>later · Spring Boot</small></div>
+    <div class="node">MockBankingApi<small>demo · LocalStorage</small></div><span class="arr">/</span>
+    <div class="node">HttpBankingApi<small>server · Spring Boot</small></div>
   </div>
   <p>Components never touch LocalStorage or HTTP directly. All state lives in <code>BankStore</code> as signals; derived figures (total balance, monthly income and expense, category totals) are <code>computed</code> values, so every widget updates automatically after a transfer or payment.</p>
 </section>
@@ -271,15 +278,15 @@
     <div class="rm"><div class="n">8</div><div><div class="t">Analytics &amp; Nexa AI</div><div class="d">Spending analytics, budgets, AI financial assistant</div></div><span class="badge done">Done</span></div>
     <div class="rm"><div class="n">9</div><div><div class="t">Onboarding, Help &amp; Settings</div><div class="d">Welcome flow, product tour, Help Center, FAQs, settings</div></div><span class="badge done">Done</span></div>
     <div class="rm"><div class="n">10</div><div><div class="t">Quality &amp; polish</div><div class="d">Visual QA at 4 widths × 2 themes, accessibility, performance</div></div><span class="badge done">Done</span></div>
-    <div class="rm is-wip"><div class="n">11</div><div><div class="t">Backend integration</div><div class="d">Spring Boot REST API + MySQL behind the existing contract</div></div><span class="badge wip">Part done</span></div>
+    <div class="rm"><div class="n">11</div><div><div class="t">Backend integration</div><div class="d">Spring Boot REST API + MySQL behind the existing contract</div></div><span class="badge done">Done</span></div>
   </div>
 </section>
 
 <!-- ═════════════ 4. PHASES IN DETAIL ═════════════ -->
 <section class="section">
   <div class="eyebrow">05 · Phases in detail</div>
-  <h2>What will be done in each phase</h2>
-  <p class="lead">Ticked boxes are finished; empty boxes are still to do. Each phase lists its tasks, what it produces, and the check that tells us it is finished.</p>
+  <h2>What was done in each phase</h2>
+  <p class="lead">Every phase is finished. Each lists its tasks, what it produces, and the check that told us it was finished.</p>
 
   <!-- Phase 0 -->
   <div class="phase">
@@ -579,19 +586,20 @@
   </div>
 
   <!-- Phase 11 -->
-  <div class="phase is-wip">
-    <div class="phase-head"><div class="phase-num">11</div><div><h3>Backend integration (future)</h3><div class="goal">Goal: real data from Spring Boot + MySQL with no UI rewrites.</div></div><span class="badge wip">Part done</span></div>
+  <div class="phase">
+    <div class="phase-head"><div class="phase-num">11</div><div><h3>Backend integration</h3><div class="goal">Goal: real data from Spring Boot + MySQL with no UI rewrites.</div></div><span class="badge done">Done</span></div>
     <div class="phase-body"><div class="cols">
       <ul class="tasks">
-        <li class="ok">Build <code>HttpBankingApi</code> using Angular's <code>HttpClient</code></li>
-        <li class="ok">One setting (<code>API_CONFIG</code>) switches between the demo data and the real API</li>
-        <li class="ok">JWT interceptor that adds the sign-in token to <code>/api/v1</code> requests</li>
-        <li>Move sign-in to <code>/api/v1/auth/*</code> with token refresh</li>
-        <li>Spring Boot REST controllers matching the endpoint list (next page)</li>
-        <li>MySQL schema with <code>DECIMAL(15,2)</code> money columns</li>
-        <li>Transfers inside a single database transaction with row locking</li>
+        <li class="ok"><code>HttpBankingApi</code> with Angular's <code>HttpClient</code>; <code>npm run start:backend</code> switches to it</li>
+        <li class="ok">Sign-in through <code>/api/v1/auth/*</code>: password, then a one-time code; token in memory, refresh cookie</li>
+        <li class="ok">MPIN checked on the server, with a single-use token before payments and sensitive card actions</li>
+        <li class="ok">Spring Boot 4.2 on Java 21: 50 routes in 17 modules (section 07)</li>
+        <li class="ok">MySQL schema with Flyway: V1 (18 tables), V2 (security hardening); money in <code>DECIMAL(15,2)</code></li>
+        <li class="ok">Every money move in one transaction with row locks, a ledger entry and a retry-safe key</li>
+        <li class="ok">Limits on money out, staff roles, and an audit log the app cannot edit</li>
+        <li class="ok">248 server tests; the app tested against the real server end to end</li>
       </ul>
-      <div class="side"><div class="box done-when"><b>Done when</b>The app runs against the real API with all features working.</div></div>
+      <div class="side"><div class="box done-when"><b>Done when</b>The app runs against the real API with all features working. ✓</div></div>
     </div></div>
   </div>
 </section>
@@ -626,35 +634,38 @@
     <div class="card"><h4>2 · PDF report</h4><p>A PDF of what was done in the phase, with screenshots, saved in <code>docs/reports/</code>.</p></div>
     <div class="card"><h4>3 · Push to GitHub</h4><p>The phase is committed and pushed, and the project link is shared.</p></div>
   </div>
-  <div class="callout"><b>See it live:</b> nexabank-9qhs.onrender.com (updates with every push to GitHub). <b>Run it locally:</b> <code>npm install</code> then <code>npm start</code> and open <code>http://localhost:4200</code> (add <code>-- --port 4300</code> if 4200 is busy). Log in with the demo account above.</div>
+  <div class="callout"><b>See it live:</b> nexabank-9qhs.onrender.com (demo mode; updates with every push to GitHub). <b>Run it locally:</b> <code>npm install</code> then <code>npm start</code> and open <code>http://localhost:4200</code> (add <code>-- --port 4300</code> if 4200 is busy). <b>With the server:</b> start <code>backend</code> with the <code>dev</code> profile (see <code>backend/README.md</code>), then <code>npm run start:backend</code>. Log in with the demo account above.</div>
 
 </section>
 <section class="section">
-  <div class="eyebrow">07 · Backend plan</div>
+  <div class="eyebrow">07 · Backend</div>
   <h2>Spring Boot + MySQL</h2>
-  <h4>Proposed REST endpoints</h4>
-  <table>
+  <p>The full contract is <code>backend/API.md</code>. The main routes the app uses:</p>
+  <table class="compact">
     <tr><th style="width:15%">Method</th><th style="width:47%">Endpoint</th><th>Frontend method</th></tr>
-    <tr><td>POST</td><td><code>/api/v1/auth/login</code>, <code>/auth/otp/verify</code></td><td>verifyCredentials, completeLogin</td></tr>
-    <tr><td>POST</td><td><code>/api/v1/auth/register</code></td><td>register</td></tr>
-    <tr><td>GET</td><td><code>/api/v1/me/snapshot</code></td><td>getSnapshot</td></tr>
-    <tr><td>GET</td><td><code>/api/v1/accounts/{id}/transactions</code></td><td>transaction history (paged)</td></tr>
+    <tr><td>POST</td><td><code>/api/v1/auth/login</code>, <code>/auth/otp/verify</code>, <code>/auth/refresh</code>, <code>/auth/logout</code></td><td>verifyCredentials, completeLogin, session restore, logout</td></tr>
+    <tr><td>POST</td><td><code>/api/v1/auth/register/otp</code> → <code>/verify</code> → <code>/register</code></td><td>register</td></tr>
+    <tr><td>POST / PUT</td><td><code>/api/v1/me/mpin/verify</code>, <code>/me/mpin</code>, <code>/me/password</code></td><td>MPIN step-up, set or reset MPIN, change password</td></tr>
+    <tr><td>GET / DELETE</td><td><code>/api/v1/me/sessions</code></td><td>signed-in devices</td></tr>
+    <tr><td>GET</td><td><code>/api/v1/me/snapshot</code>, <code>/accounts/{id}/transactions</code></td><td>getSnapshot, transaction history (paged)</td></tr>
     <tr><td>POST</td><td><code>/api/v1/transfers</code></td><td>transfer</td></tr>
-    <tr><td>POST / PUT</td><td><code>/api/v1/payees</code></td><td>savePayee</td></tr>
+    <tr><td>POST / PUT</td><td><code>/api/v1/payees</code>, <code>/billers</code></td><td>savePayee, saveBiller</td></tr>
     <tr><td>POST</td><td><code>/api/v1/bills/{billerId}/pay</code></td><td>payBill</td></tr>
-    <tr><td>POST / PUT</td><td><code>/api/v1/billers</code></td><td>saveBiller</td></tr>
     <tr><td>PATCH</td><td><code>/api/v1/cards/{id}</code></td><td>updateCard</td></tr>
+    <tr><td>POST</td><td><code>/api/v1/cards/{id}/reveal</code>, <code>/block</code>, <code>/replace</code>, <code>/pay</code>, <code>/redeem</code></td><td>revealCard, blockCard, replaceCard, payCard, redeemCard</td></tr>
     <tr><td>CRUD</td><td><code>/api/v1/goals</code>, <code>/goals/{id}/fund</code></td><td>saveGoal, deleteGoal, fundGoal</td></tr>
     <tr><td>POST</td><td><code>/api/v1/deposits</code></td><td>openFixedDeposit</td></tr>
     <tr><td>PUT</td><td><code>/api/v1/me/profile</code>, <code>/me/budgets</code></td><td>updateProfile, setBudgets</td></tr>
     <tr><td>GET / PATCH</td><td><code>/api/v1/notifications</code></td><td>notifications, markRead</td></tr>
+    <tr><td>GET / POST</td><td><code>/api/v1/admin/*</code></td><td>staff: search, lock, unlock, sign out, audit log</td></tr>
   </table>
-  <h4>Proposed MySQL tables</h4>
-  <p><code>users</code> · <code>accounts</code> · <code>transactions</code> · <code>payees</code> · <code>cards</code> · <code>card_controls</code> · <code>billers</code> · <code>bill_payments</code> · <code>savings_goals</code> · <code>fixed_deposits</code> · <code>notifications</code> · <code>budgets</code> · <code>user_preferences</code> · <code>audit_log</code></p>
+  <h4>MySQL tables (Flyway V1)</h4>
+  <p><code>users</code> · <code>user_roles</code> · <code>customer_profiles</code> · <code>sessions</code> · <code>refresh_tokens</code> · <code>otp_challenges</code> · <code>step_up_tokens</code> · <code>accounts</code> · <code>transactions</code> · <code>payees</code> · <code>upi_contacts</code> · <code>cards</code> · <code>billers</code> · <code>savings_goals</code> · <code>notifications</code> · <code>budgets</code> · <code>idempotency_keys</code> · <code>audit_log</code></p>
+  <p style="font-size:8.6pt;color:var(--ink-2)">Payments, revealing or blocking a card and loosening its controls need the MPIN first. Every call that moves money carries an <code>Idempotency-Key</code>.</p>
 
   <div class="callout"><b>Assumptions:</b> All people, account numbers, IFSC codes and references are fictional; merchant names appear only to make the data realistic. A newly registered user sees the demo dataset under their own name, so every screen has data. Hindi covers navigation, the dashboard and common actions; longer content stays in English for now.</div>
 
-  <div class="foot"><span>NexaBank · Project Plan &amp; Phase Breakdown</span><span>v1.7 · 14 Dec 2026</span></div>
+  <div class="foot"><span>NexaBank · Project Plan &amp; Phase Breakdown</span><span>v1.8 · 27 Dec 2026</span></div>
 </section>
 
 </body>

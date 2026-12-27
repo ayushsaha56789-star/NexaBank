@@ -1,8 +1,8 @@
 # NexaBank — Project Plan
 
-A premium, next-generation digital banking **frontend** built with the latest Angular. It looks and behaves like a commercial fintech product (in the style of Revolut, Monzo and Fi) and is ready for a Java Spring Boot + MySQL backend later.
+A premium, next-generation digital banking **frontend** built with the latest Angular. It looks and behaves like a commercial fintech product (in the style of Revolut, Monzo and Fi), and has a Java Spring Boot + MySQL backend in `backend/`.
 
-> **Scope right now:** frontend only. All data is realistic fictional Indian banking data in INR, held in mock services and LocalStorage.
+> **Two modes:** by default (and on the live site) the app runs on in-browser demo data: realistic fictional Indian banking data in INR, held in mock services and LocalStorage. `npm run start:backend` runs the same app against the Spring Boot API instead.
 
 ---
 
@@ -17,10 +17,10 @@ A premium, next-generation digital banking **frontend** built with the latest An
 | Styling | SCSS design tokens, CSS custom properties, glassmorphism, gradients |
 | Icons | Lucide, rendered through our own `<nx-icon>` component |
 | Charts | Hand-built SVG charts (area, bar, donut, sparkline, ring); no chart library |
-| Persistence | LocalStorage (theme, language, onboarding progress, session, banking data) |
-| Backend (later) | Spring Boot REST API + MySQL, plugged in behind the `BankingApi` abstraction |
+| Persistence | Demo mode: LocalStorage (theme, language, onboarding progress, session, banking data). Http mode: MySQL through the backend; only preferences stay in LocalStorage |
+| Backend | Spring Boot 4.2 REST API on Java 21 + MySQL with Flyway (`backend/`), plugged in behind the `BankingApi` abstraction |
 
-**Demo login:** `aarav.sharma@example.com` / `Nexa@2026` · OTP `246810`
+**Demo login:** `aarav.sharma@example.com` / `Nexa@2026` · OTP `246810` · MPIN `1234` (the same in demo mode and on the dev backend)
 
 ---
 
@@ -49,7 +49,7 @@ src/
 ├─ styles/                 design tokens, base, global components
 ├─ app/
 │  ├─ core/
-│  │  ├─ api/              BankingApi (contract) + MockBankingApi (LocalStorage)
+│  │  ├─ api/              BankingApi (contract) + MockBankingApi (LocalStorage) + HttpBankingApi
 │  │  ├─ data/             seed data, categories, bill providers, IFSC banks
 │  │  ├─ models/           domain models / DTOs
 │  │  ├─ services/         BankStore (signals), Auth, Theme, I18n, Onboarding, Toast, Storage, insights
@@ -63,9 +63,20 @@ src/
 │  └─ features/            one folder per page (lazy-loaded)
 ```
 
-**Data flow:** Component → `BankStore` (signals + computed) → `BankingApi` → `MockBankingApi` today, `HttpBankingApi` later.
+**Data flow:** Component → `BankStore` (signals + computed) → `BankingApi` → `MockBankingApi` in demo mode, `HttpBankingApi` → `/api/v1` on the backend in http mode.
 
-Components never touch LocalStorage or HTTP directly. To switch to the real backend you change one provider line in `app.config.ts`.
+Components never touch LocalStorage or HTTP directly. The mode comes from the build's environment file: `environment.backend.ts` (the `backend` configuration) sets `mode: 'http'`, and `app.config.ts` picks the implementation.
+
+```
+backend/                   Spring Boot 4.2, Java 21, package com.nexabank
+├─ src/main/java/…         auth, transfers, payees, cards, bills, goals, deposits, notifications,
+│                          profile, snapshot, admin, ledger, audit, security, seed, common, config
+├─ src/main/resources/     application(-dev|-prod).yml, Flyway migrations V1 (schema) + V2 (hardening)
+├─ src/test/java/…         unit tests, and integration tests over HTTP against real MySQL (it/)
+├─ db/                     create-database.sql, grant-app-privileges.sql
+├─ API.md                  the HTTP contract the app uses
+└─ README.md               running, configuration, security model, known limitations
+```
 
 ---
 
@@ -262,7 +273,7 @@ Each page clears the link from the address bar once it has acted on it.
   - The PIN is called "MPIN" everywhere.
 - **Known, harmless:** in `ng serve` only, Angular logs "Transition was skipped" when you navigate twice quickly. It is a dev-mode log; production builds don't show it.
 
-### Phase 11 — Backend integration 🔄 in progress
+### Phase 11 — Backend integration ✅
 **Frontend: done.** Mock mode stays the default, so the live demo is unchanged. `npm run start:backend` runs the same app against the Spring Boot API.
 - **Sign-in:**
   - Login and register go through the server's OTP challenge.
@@ -294,6 +305,7 @@ Each page clears the link from the address bar once it has acted on it.
 - **Payments:** every call that moves money sends a fresh `Idempotency-Key`, so a retry can never charge twice.
 - **Cards:** reveal (number and CVV come from the server), block, replace, pay the card bill, and redeem points.
   - Unfreezing a card, turning a control on (online, international, tap to pay, ATM) or raising the daily limit asks for the MPIN, so a stolen session can't open a card up. "Undo" after a freeze asks too. Freezing, turning a control off or lowering the limit needs no PIN. Closing the PIN sheet leaves the card as it was.
+  - If a card change gets no clear answer (network or server error), the app reads the card back from the server instead of guessing, so the screen always matches the server.
 - **Savings:**
   - Deleting a goal refunds its savings in one call.
   - The server sets the FD rate.
@@ -302,7 +314,7 @@ Each page clears the link from the address bar once it has acted on it.
   - Nexa AI's recharge answer mentions your number only when it has all 10 digits.
 - **Fix:** after revealing card details, the next MPIN prompt on Cards (e.g. Block card) opened already filled and stuck. The pad is now cleared each time it opens.
 - **Checks:** mock and backend builds are clean, and the smoke test passes 10/10 (it now also covers reveal, block → replace and card bill payment). A Settings check (change MPIN, a wrong current MPIN, the device list) passes in mock mode.
-  - An http-mode check runs the backend build against a fake API in the browser. It passes 16/16: sign-in, a reload bringing the session back, an MPIN locked after 3 wrong tries, then reset (a wrong password first) with the transfer completing, "Forgot MPIN?" on Cards, the device list (phone icon for iOS, a device already gone just refreshes the list), change password, the http-mode wording, and no credit, debit or security notifications posted by the app.
+  - An http-mode check runs the backend build against a fake API in the browser. It passes 17/17: sign-in, a reload bringing the session back, an MPIN locked after 3 wrong tries, then reset (a wrong password first) with the transfer completing, "Forgot MPIN?" on Cards, the device list (phone icon for iOS, a device already gone just refreshes the list), change password, the http-mode wording, and no credit, debit or security notifications posted by the app.
   - Card controls in that check: freezing and turning tap to pay off need no PIN. Unfreezing, "Undo", turning international on and a higher daily limit ask for it. Closing the sheet puts the card back with no error. A PIN the server asks for that the app didn't expect (the card was frozen on another device) gets the same sheet. A refused payee shows the server's message.
   - A live pass ran the backend build against the real dev backend, on a scratch database. All of these work:
     - Sign-in with password and OTP, and a reload bringing the session back from the refresh cookie.
@@ -312,7 +324,17 @@ Each page clears the link from the address bar once it has acted on it.
     - The device list from the server, and logout.
   - It found no response that didn't fit the app. The only console line is Angular dev mode logging a skipped page transition; production builds don't log it.
 
-**Backend: in progress.** Spring Boot 4 on Java 21 with MySQL and Flyway, package `com.nexabank`. The dev profile listens on 8081 (`PORT` overrides it; production defaults to 8080). Its API contract will live in `backend/API.md`.
+**Backend: done.** Spring Boot 4.2 on Java 21 with MySQL and Flyway, package `com.nexabank`. The dev profile listens on 8081 (`PORT` overrides it; production defaults to 8080). The API contract is `backend/API.md`; running, configuration and the security model are in `backend/README.md`.
+- **Schema:** Flyway V1 (schema, 18 tables) + V2 (security hardening, columns and checks only).
+- **API:** 50 routes under `/api/v1` in 17 modules: auth, transfers, payees, cards, bills, goals, deposits, notifications, profile, snapshot and admin, plus ledger, audit, security, seed, common and config behind them.
+- **Sign-in:** Argon2id passwords, then a 6-digit email code. A 15-minute access token is checked against the live session on every request. The refresh token is an HttpOnly cookie, rotated on every use, and reusing an old one ends the session.
+- **MPIN:** Argon2id, locked for an hour after 3 wrong tries. Payments, card reveal, card block and loosening card controls each need a single-use step-up token (120 s) tied to its purpose.
+- **Money:** exact decimals checked on the server, row locks, append-only ledger entries, and `Idempotency-Key` so a retry never pays twice.
+- **Limits on money out:** ₹1 crore a day across transfers and bills. Payees and billers added in the last 24 hours can receive ₹50,000 between them, and at most 5 of each can be added per day. For 24 hours after an MPIN reset, only ₹5,000 can go out. Own-card payments, goals and deposits don't count.
+- **Staff:** SUPPORT and ADMIN roles with masked data only, lock and unlock with the admin's password and a reason, and an audit log the API's database user can't change.
+- **Security review:** findings fixed. That covered the outbound daily and new-recipient limits, the cooling period after an MPIN reset, and the step-up for loosening card controls. It also closed the encoded-path rate-limit bypass, tied the refresh grace period to the same browser, removed staff codes from responses, and made startup checks strict by default. The rest are listed under Known limitations in `backend/README.md`.
+- **Tests:** 248 (131 unit, 117 integration over HTTP against real MySQL), all passing. The smoke scripts for sign-in, staff and money pass against the dev server.
+- **Not deployed:** the hosted site stays on the mock API. Hosting the backend needs a Java host, a MySQL database, an email service for codes and production keys (see `backend/README.md`).
 
 ---
 
@@ -345,7 +367,7 @@ Each page clears the link from the address bar once it has acted on it.
 3. ✅ `core/api/auth.interceptor.ts`: adds `Authorization: Bearer <token>` from memory (`AuthTokens`) and sends cookies only on `/auth/*` calls. On a 401 it refreshes once and retries; if that fails it signs out.
 4. ✅ `AuthService` calls `/api/v1/auth/*` (login → OTP, register → OTP, refresh and logout with `X-Requested-With: NexaBank`). It verifies the MPIN with `POST /me/mpin/verify` and keeps the step-up token for the next guarded call.
 5. ✅ `proxy.conf.json` forwards `/api` to `http://localhost:8081`, the backend dev port. `ng serve --configuration backend` (`npm run start:backend`) uses it together with `environment.backend.ts`.
-6. ⏳ The Spring Boot service itself (see Phase 11).
+6. ✅ The Spring Boot service itself, in `backend/` (see Phase 11).
 
 ### 6.2 REST endpoints
 The table below is the original proposal; the frontend now also calls the routes listed after it. The final contract is `backend/API.md`.
@@ -392,10 +414,12 @@ The table below is the original proposal; the frontend now also calls the routes
 
 Transfers and bill payments also need a PAYMENT step-up token. Every call that moves money sends `Idempotency-Key`.
 
-### 6.3 MySQL tables (proposed)
-`users`, `accounts`, `transactions`, `payees`, `cards`, `card_controls`, `billers`, `bill_payments`, `savings_goals`, `fixed_deposits`, `notifications`, `budgets`, `user_preferences` (theme, language, onboarding state), `audit_log`.
+### 6.3 MySQL tables
+Flyway `V1__schema.sql` creates 18 tables: `users`, `user_roles`, `customer_profiles`, `sessions`, `refresh_tokens`, `otp_challenges`, `step_up_tokens`, `accounts`, `transactions`, `payees`, `upi_contacts`, `cards`, `billers`, `savings_goals`, `notifications`, `budgets`, `idempotency_keys`, `audit_log`. `V2__security_hardening.sql` adds columns and checks only.
 
-Use `DECIMAL(15,2)` for all money columns. Write transfers in a single transaction with row-level locking on the debited account.
+Card controls are columns on `cards`; fixed deposits are accounts; bill payments are ledger entries in `transactions`. Theme, language and onboarding state stay in the browser.
+
+Money columns are `DECIMAL(15,2)`. Every money move runs in one transaction, locks the customer's rows and writes append-only ledger entries.
 
 ---
 
@@ -408,7 +432,9 @@ npm run build      # production build → dist/nexabank/browser
 npm run start:backend   # same app against the Spring Boot API on :8081 (via proxy.conf.json)
 ```
 
-**Deploy on Render:** `render.yaml` defines a static site. In the Render dashboard choose New → Blueprint, pick this repo and Apply. Render runs `npm ci && npm run build` on Node 24, publishes `dist/nexabank/browser`, and rewrites every route to `index.html`. Each push to `main` redeploys. **Live:** https://nexabank-9qhs.onrender.com
+**Backend:** needs JDK 21 and MySQL 8.4 or later. From `backend/`, set `NEXA_DB_URL`, `NEXA_DB_USER` and `NEXA_DB_PASSWORD` and run `./mvnw spring-boot:run -Dspring-boot.run.profiles=dev` (port 8081). `./mvnw test` runs the tests; point `NEXA_TEST_MYSQL_URL` at a throwaway MySQL server for the integration tests. Details are in `backend/README.md`.
+
+**Deploy on Render:** `render.yaml` defines a static site, so the live site runs in demo mode. In the Render dashboard choose New → Blueprint, pick this repo and Apply. Render runs `npm ci && npm run build` on Node 24, publishes `dist/nexabank/browser`, and rewrites every route to `index.html`. Each push to `main` redeploys. **Live:** https://nexabank-9qhs.onrender.com
 
 ## 8. Assumptions
 - All people, account numbers, IFSC codes and references are fictional. Merchant names appear only to make the data look realistic.

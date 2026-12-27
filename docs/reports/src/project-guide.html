@@ -29,7 +29,7 @@
   .side-card { border-radius: 4mm; padding: 5mm 5.5mm; break-inside: avoid; }
   .side-card h3 { margin: 0 0 2mm; }
   .side-card.front { background: linear-gradient(140deg, rgba(124,77,255,.10), rgba(47,128,237,.07)); border: 1px solid #d9d2fb; }
-  .side-card.back { background: var(--soft); border: 1px dashed #c2c4d6; }
+  .side-card.back { background: var(--soft); border: 1px solid #d8dae8; }
   .side-card .big { font-size: 26pt; line-height: 1; margin-bottom: 2mm; }
   .layers { display: grid; gap: 0.8mm; margin: 2mm 0 3mm; }
   .layer { display: grid; grid-template-columns: 9mm 48mm 1fr; gap: 4mm; align-items: center; border: 1px solid var(--line); border-radius: 3mm; padding: 2.2mm 4mm; break-inside: avoid; }
@@ -84,13 +84,13 @@
   <p class="sub">What we built, how it works, and how to explain it, all in plain words. Read it in about 20 minutes. It includes a 5-minute demo script and answers to the questions you are most likely to be asked.</p>
   <div class="cover-stats">
     <div class="cover-stat"><div class="k">Screens built</div><div class="v">15</div></div>
-    <div class="cover-stat"><div class="k">Phases done</div><div class="v">11 of 12</div></div>
+    <div class="cover-stat"><div class="k">Phases done</div><div class="v">12 of 12</div></div>
     <div class="cover-stat"><div class="k">Pages checked</div><div class="v">120</div></div>
     <div class="cover-stat"><div class="k">Issues open</div><div class="v">0</div></div>
   </div>
   <div class="cover-progress">
-    <div class="bar"><span style="width:92%"></span></div>
-    <div class="cover-meta"><span>Frontend complete · backend planned for later · 92% overall</span><span>14 December 2026</span></div>
+    <div class="bar"><span style="width:100%"></span></div>
+    <div class="cover-meta"><span>App and server complete · 100% overall</span><span>27 December 2026</span></div>
   </div>
 </section>
 
@@ -102,7 +102,7 @@
 
   <div class="stats">
     <div class="stat"><div class="v">15</div><div class="k">screens, from the home page to Settings</div></div>
-    <div class="stat"><div class="v">11 / 12</div><div class="k">phases finished; only the backend is left</div></div>
+    <div class="stat"><div class="v">12 / 12</div><div class="k">phases finished, including the backend</div></div>
     <div class="stat"><div class="v">2</div><div class="k">looks: light and dark mode</div></div>
     <div class="stat"><div class="v">4</div><div class="k">screen sizes: desktop, laptop, tablet, phone</div></div>
   </div>
@@ -111,27 +111,26 @@
     <div class="card">
       <h4>✅ What is finished</h4>
       <ul>
-        <li>The <b>whole customer-facing app</b>: every screen, button and flow.</li>
-        <li>It works on <b>phone, tablet and computer</b>, in light and dark mode.</li>
-        <li>It runs on <b>realistic demo data</b>: a fictional customer with 6 months of transactions.</li>
-        <li>It was <b>fully tested</b>: 120 screenshots checked, with 0 issues left.</li>
-        <li>It is <b>ready to connect to a real server</b> by changing one setting.</li>
+        <li>The <b>whole customer-facing app</b>: every screen and flow.</li>
+        <li>Works on <b>phone, tablet and computer</b>, light and dark.</li>
+        <li>Its <b>own server and database</b> (Spring Boot + MySQL).</li>
+        <li><b>Fully tested</b>: 120 screenshots, 248 server tests.</li>
+        <li>The live website uses <b>demo data</b>; one setting switches to the server.</li>
       </ul>
     </div>
     <div class="card">
-      <h4>⏳ What is left (planned for later)</h4>
+      <h4>⏳ What is left (optional)</h4>
       <ul>
-        <li>The <b>backend</b>: the server and database that would hold real customer accounts.</li>
-        <li>It will be built with <b>Java Spring Boot</b> (the server) and <b>MySQL</b> (the database).</li>
-        <li>The app side of that connection is <b>already written</b>. Only the server itself is missing.</li>
-        <li>We decided to <b>start the backend later</b>, when you give the go-ahead.</li>
+        <li><b>Putting the server online</b>, so the live website can use it.</li>
+        <li>For a real bank: <b>approvals, KYC checks, payment gateways</b> and a <b>security audit</b>.</li>
+        <li>A <b>real AI model</b> for Nexa AI, if wanted.</li>
       </ul>
     </div>
   </div>
 
   <div class="callout" style="margin-top:5mm">
     <b>The 30-second version for your head:</b><br/>
-    “We have built the complete front end of a modern digital bank called NexaBank: 15 screens covering accounts, transfers, UPI, bills, cards, savings, spending analytics, an AI assistant, a help centre and settings. It works on mobile and desktop, in light and dark mode, and has been fully tested. Right now it runs on realistic demo data. The next step is the backend, a Spring Boot server with a MySQL database, and the app is already prepared to plug into it.”
+    “We have built a modern digital bank called NexaBank: 15 screens covering accounts, transfers, UPI, bills, cards, savings, analytics, an AI assistant, help and settings, plus its own Spring Boot server and MySQL database with secure sign-in, PIN checks and limits on money going out. It works on mobile and desktop, in light and dark mode, and is fully tested. The public website runs on demo data; one setting connects the app to the real server.”
   </div>
 
   <h3>What is inside this guide</h3>
@@ -154,7 +153,7 @@
 <section class="section">
   <div class="eyebrow">The key idea</div>
   <h2>Frontend vs backend, explained with a restaurant</h2>
-  <p class="lead">Every banking app has two halves. Think of a restaurant: there is the <b>dining room</b> that guests see, and the <b>kitchen</b> where the real work is stored and done. We have built the dining room completely.</p>
+  <p class="lead">Every banking app has two halves. Think of a restaurant: there is the <b>dining room</b> that guests see, and the <b>kitchen</b> where the real work is stored and done. We have built both: the dining room and the kitchen.</p>
 
   <div class="two">
     <div class="side-card front">
@@ -169,18 +168,18 @@
     </div>
     <div class="side-card back">
       <div class="big">👨‍🍳</div>
-      <h3>Backend = the kitchen <span class="badge todo">Later</span></h3>
+      <h3>Backend = the kitchen <span class="badge done">Built</span></h3>
       <p>The part customers <b>never see</b>. It stores real accounts and balances, checks passwords and PINs, and actually moves money.</p>
       <ul>
         <li>Runs on a server, with a database.</li>
-        <li>Will be built with <b>Java Spring Boot</b> and <b>MySQL</b>.</li>
-        <li>Planned for later.</li>
+        <li>Built with <b>Java Spring Boot</b> and <b>MySQL</b>.</li>
+        <li>Checks the password, the one-time code and the PIN before any money moves.</li>
       </ul>
     </div>
   </div>
 
-  <h3>So how does the app work today without a kitchen?</h3>
-  <p>We built a <b>“pretend kitchen”</b> inside the app. It is a small piece of code that behaves exactly like a real server: it answers requests, waits a moment as a real network would, and remembers changes. The data is saved in the browser itself (this is called <b>LocalStorage</b>).</p>
+  <h3>And the live website?</h3>
+  <p>The public website uses a <b>“pretend kitchen”</b> inside the app, so anyone can try it with nothing to set up. It is a small piece of code that behaves like the real server: it answers requests, waits a moment as a real network would, and remembers changes. The data is saved in the browser itself (this is called <b>LocalStorage</b>).</p>
   <ul>
     <li>When you send ₹500, the balance really goes down, a transaction appears, and a receipt is shown.</li>
     <li>Refresh the page and your changes are still there.</li>
@@ -188,15 +187,15 @@
   </ul>
 
   <div class="callout">
-    <b>Why build it this way?</b> The design and every customer journey can be shown, tested and approved <b>before</b> spending effort on the server. When the backend is ready, we <b>swap the pretend kitchen for the real one</b> by changing one setting. None of the 15 screens needs to be rewritten.
+    <b>Why build it this way?</b> The design and every customer journey could be shown, tested and approved <b>before</b> the server existed. When the backend was ready, we <b>swapped the pretend kitchen for the real one</b> by changing one setting. None of the 15 screens had to be rewritten.
   </div>
 
   <div class="flow" style="justify-content:center">
     <div class="node">Customer<small>uses the screens</small></div><span class="arr">→</span>
     <div class="node hl">NexaBank app<small>the frontend (done)</small></div><span class="arr">→</span>
     <div class="node">One connection point<small>“BankingApi”</small></div><span class="arr">→</span>
-    <div style="display:grid;gap:1.5mm"><div class="node" style="background:var(--pos-t)">Demo data today<small>inside the browser</small></div>
-    <div class="node" style="border-style:dashed">Real server later<small>Spring Boot + MySQL</small></div></div>
+    <div style="display:grid;gap:1.5mm"><div class="node" style="background:var(--pos-t)">Demo data<small>the live website</small></div>
+    <div class="node" style="background:var(--pos-t)">Real server<small>Spring Boot + MySQL</small></div></div>
   </div>
 </section>
 
@@ -437,10 +436,10 @@
     <div class="down">↓</div>
     <div class="layer"><div class="n">3</div><div class="t">One connection point<small>“BankingApi”</small></div><div class="d">The single door through which all data comes and goes. Screens never fetch data on their own.</div></div>
     <div class="down">↓</div>
-    <div class="layer split"><div class="n">4</div><div class="t">Where data lives<small>switch with one setting</small></div><div class="opt now"><b>Today:</b> demo data in the browser</div><div class="opt later"><b>Later:</b> Spring Boot server + MySQL database</div></div>
+    <div class="layer split"><div class="n">4</div><div class="t">Where data lives<small>switch with one setting</small></div><div class="opt now"><b>Demo:</b> data in the browser (live website)</div><div class="opt now"><b>Server:</b> Spring Boot + MySQL database</div></div>
   </div>
 
-  <div class="callout"><b>Why this matters:</b> because there is only one connection point, moving to the real backend means changing <b>one setting</b>, not rewriting the app. That part of the work is already done and tested.</div>
+  <div class="callout"><b>Why this matters:</b> because there is only one connection point, the real backend was plugged in by changing <b>one setting</b>, not by rewriting the app.</div>
 
   <h3>The tools we used</h3>
   <table class="tight">
@@ -451,9 +450,9 @@
     <tr><td>Our own charts</td><td>Charts drawn by our own code, with no chart library</td><td>Lighter, faster, and they match the design exactly</td></tr>
     <tr><td>Lucide icons</td><td>A free, open-source icon set</td><td>Clean, consistent icons with no licence cost</td></tr>
     <tr><td>LocalStorage</td><td>A small storage area inside the browser</td><td>Keeps demo data and preferences after a page refresh</td></tr>
-    <tr><td>Spring Boot + MySQL <span class="badge todo">later</span></td><td>Java server and database for the real backend</td><td>An industry standard for banking systems</td></tr>
+    <tr><td>Spring Boot + MySQL</td><td>The Java server and the database behind it: sign-in, accounts, payments and the audit log</td><td>An industry standard for banking systems</td></tr>
   </table>
-  <p style="font-size:9pt">Every tool used is <b>free and open source</b>; there are no licence fees. The fonts are bundled with the app, so it does not depend on any outside service. In total, the app is about <b>34,000 lines</b> of code and design.</p>
+  <p style="font-size:9pt">Every tool used is <b>free and open source</b>; there are no licence fees. The fonts are bundled with the app, so it does not depend on any outside service. In total, the app is about <b>34,000 lines</b> of code and design, and the server adds about <b>22,000</b>, including its tests.</p>
 </section>
 
 <!-- ============ 6. PHASES ============ -->
@@ -474,11 +473,11 @@
     <tr><td>8</td><td>Analytics &amp; Nexa AI</td><td>Spending charts, budgets and insights, plus the chat assistant (28 question types).</td><td class="st"><span class="badge done">Done</span></td></tr>
     <tr><td>9</td><td>Onboarding, help, settings</td><td>Welcome flow and tour, Help Center, and the full Settings page.</td><td class="st"><span class="badge done">Done</span></td></tr>
     <tr><td>10</td><td>Quality &amp; polish</td><td>Tested every page in both themes at 4 sizes, fixed every problem found, and checked accessibility.</td><td class="st"><span class="badge done">Done</span></td></tr>
-    <tr><td>11</td><td>Backend connection</td><td><b>App side done</b> (the connection code is ready). <b>Server side planned for later</b>: Spring Boot + MySQL.</td><td class="st"><span class="badge wip">Part done</span></td></tr>
+    <tr><td>11</td><td>Backend</td><td>A Spring Boot server and MySQL database: secure sign-in, PIN checks, limits on money out, staff tools and an audit log, with 248 automatic tests.</td><td class="st"><span class="badge done">Done</span></td></tr>
   </table>
   <div class="cover-progress" style="margin-top:2mm">
-    <div class="bar" style="background:var(--line)"><span style="width:92%"></span></div>
-    <div class="cover-meta" style="color:var(--ink-3)"><span>11 of 12 phases complete</span><span>92%</span></div>
+    <div class="bar" style="background:var(--line)"><span style="width:100%"></span></div>
+    <div class="cover-meta" style="color:var(--ink-3)"><span>12 of 12 phases complete</span><span>100%</span></div>
   </div>
   <p style="margin-top:4mm">Every phase has its own detailed PDF report in the <code>docs/reports</code> folder, if your head wants more depth on any part.</p>
 </section>
@@ -487,7 +486,7 @@
 <section class="section">
   <div class="eyebrow">Proof that it works</div>
   <h2>Quality: how we know it works</h2>
-  <p class="lead">Phase 10 was dedicated to testing and polishing. Here is what was checked, in numbers.</p>
+  <p class="lead">Phase 10 was dedicated to testing and polishing the app, and Phase 11 added automatic tests for the server. Here is what was checked, in numbers.</p>
 
   <div class="stats">
     <div class="stat"><div class="v">120</div><div class="k">screenshots checked: 15 pages × 2 themes × 4 sizes</div></div>
@@ -518,6 +517,8 @@
       </ul>
     </div>
   </div>
+
+  <div class="callout"><b>The server is tested too:</b> 248 automatic tests, most of them against a real MySQL database: sign-in, PIN checks, payments, limits, cards, bills, goals and staff tools. The app was also run against the real server, end to end.</div>
 
   <h3>Built in from the start</h3>
   <div class="grid3 compact">
@@ -552,7 +553,7 @@
     <li><span class="time">30 sec</span><b>Cards</b>Open Cards and freeze the card with one tap. Show the on/off switches for online and international use.</li>
     <li><span class="time">45 sec</span><b>Analytics and Nexa AI</b>Open Analytics and switch between “This month” and “6M”. Then open Nexa AI and ask “How much did I spend on food?”</li>
     <li><span class="time">30 sec</span><b>Phone view</b>Make the browser window narrow (or open the link on a phone). Show how the menu moves to the bottom.</li>
-    <li><span class="time">30 sec</span><b>Close</b>“All of this is the finished frontend. Next is the real backend, and the app is already wired to plug into it.”</li>
+    <li><span class="time">30 sec</span><b>Close</b>“This is a complete bank app with its own server. The public link uses demo data, so anyone can try it safely.”</li>
   </ol>
   <div class="callout"><b>Tip:</b> to start the demo fresh, go to <b>Settings → Demo &amp; onboarding → Reset demo data</b>. Everything returns to the original balances.</div>
 </section>
@@ -563,14 +564,14 @@
   <h2>Questions your head may ask</h2>
   <p class="lead" style="margin-bottom:3mm">Short, honest answers you can give.</p>
 
-  <div class="qa"><div class="q">Is this a real bank? Does it move real money?</div><p>No. It is the complete customer-facing app of a digital bank, running on demo data. No real money moves. Real money needs the backend (the server and database) plus the usual banking approvals and security audits.</p></div>
+  <div class="qa"><div class="q">Is this a real bank? Does it move real money?</div><p>No. It is a complete banking app with its own server, but every account is fictional and no real money moves. A real bank would also need approvals, KYC checks, payment gateways and security audits.</p></div>
   <div class="qa"><div class="q">Is the customer data real?</div><p>No. All people, account numbers and IFSC codes are fictional. Shop names such as Swiggy or Uber appear only to make the demo look realistic.</p></div>
-  <div class="qa"><div class="q">What exactly is finished, and what is left?</div><p>The whole frontend is finished: all 15 screens, both themes and every screen size, fully tested. The app’s connection code for a server is also written. What is left is the server itself: a Spring Boot service with a MySQL database, real sign-in, and checking the MPIN on the server.</p></div>
-  <div class="qa"><div class="q">How long will the backend take?</div><p>We have not estimated it yet. It depends on how much we include in the first version (for example, sign-in and accounts first, then payments). The plan already lists every connection the server needs to provide and the database tables it needs, so it can be estimated quickly once we decide to start.</p></div>
+  <div class="qa"><div class="q">What exactly is finished, and what is left?</div><p>All 12 phases. The app: 15 screens, both themes, every screen size, fully tested. The server: Spring Boot and MySQL, sign-in with a one-time code, the MPIN checked on the server, limits on money going out, staff tools and an audit log, with 248 automatic tests. Only putting the server online is left, and it is optional.</p></div>
+  <div class="qa"><div class="q">Why does the live website still use demo data?</div><p>Running the server online needs a hosted database and some setup. Until then the public website keeps its data in the browser, so anyone can try it safely. One setting connects the same app to the server.</p></div>
   <div class="qa"><div class="q">Is it a mobile app?</div><p>It is a responsive website: it works fully in a phone’s browser and adapts to the screen. It can later be packaged as an installable app if needed.</p></div>
-  <div class="qa"><div class="q">Is Nexa AI real artificial intelligence?</div><p>Today it is a rule-based assistant. It understands 28 kinds of question and answers from the customer’s own data, and it runs entirely in the browser, so no data is sent anywhere. When the backend exists, a real AI model can replace it without changing the chat screen.</p></div>
-  <div class="qa"><div class="q">Is it secure?</div><p>In the demo, nothing leaves the browser. Real security (password checking, server-side MPIN checks, sign-in tokens) belongs in the backend. The app is already prepared to send a secure sign-in token with every request and to sign the user out when it expires.</p></div>
-  <div class="qa"><div class="q">Did we pay for any tools or licences?</div><p>No. Everything used (Angular, TypeScript, the Lucide icons and the fonts) is free and open source. The charts are our own code.</p></div>
+  <div class="qa"><div class="q">Is Nexa AI real artificial intelligence?</div><p>Today it is a rule-based assistant. It understands 28 kinds of question and answers from the customer’s own data, and it runs entirely in the browser, so no data is sent anywhere. A real AI model can be connected through the server later, without changing the chat screen.</p></div>
+  <div class="qa"><div class="q">Is it secure?</div><p>In the demo, nothing leaves the browser. With the server, passwords and MPINs are stored only in scrambled form, sign-in needs a one-time code, payments need the MPIN checked on the server, money going out has daily limits, and an audit log records every important action. An outside security audit would still be needed before real customers.</p></div>
+  <div class="qa"><div class="q">Did we pay for any tools or licences?</div><p>No. Everything used (Angular, TypeScript, Spring Boot, MySQL, the Lucide icons and the fonts) is free and open source. The charts are our own code.</p></div>
   <div class="qa"><div class="q">Can we change the brand colours or name?</div><p>Yes, easily. All colours and fonts live in one design file, so the whole app can be rebranded in one place.</p></div>
   <div class="qa"><div class="q">Where is the code, and is the work documented?</div><p>The code is on GitHub (link on the last page). There is a project plan, a PDF report for every phase, and this guide.</p></div>
 </section>
@@ -584,9 +585,9 @@
     <dt>Backend</dt><dd>The hidden part on a server that stores data and does the real work. (The kitchen.)</dd>
     <dt>API</dt><dd>The agreed way the frontend and backend talk to each other, like a waiter carrying orders between dining room and kitchen.</dd>
     <dt>Angular</dt><dd>Google’s framework (ready-made toolkit) for building large web apps. NexaBank uses version 22.</dd>
-    <dt>Spring Boot</dt><dd>A popular Java framework for building servers. Planned for the NexaBank backend.</dd>
+    <dt>Spring Boot</dt><dd>A popular Java framework for building servers. The NexaBank backend uses it.</dd>
     <dt>MySQL</dt><dd>A database: an organised store of tables, such as customers, accounts and transactions.</dd>
-    <dt>Mock / demo data</dt><dd>Realistic but fictional data, used so the app can be shown before the real backend exists.</dd>
+    <dt>Mock / demo data</dt><dd>Realistic but fictional data kept in the browser, so the app can be shown without the server. The live website uses it.</dd>
     <dt>LocalStorage</dt><dd>A small storage space inside the web browser where the demo keeps its data.</dd>
     <dt>Responsive</dt><dd>The layout adjusts itself to fit phones, tablets and computers.</dd>
     <dt>Dark mode</dt><dd>A darker colour scheme that is easier on the eyes at night.</dd>
@@ -608,22 +609,23 @@
   <div class="eyebrow">Looking ahead</div>
   <h2>What comes next, and links</h2>
 
-  <h3>The backend (planned for later)</h3>
-  <p>When we decide to start, the work is already mapped out in the project plan:</p>
+  <h3>The backend (done)</h3>
+  <p>Phase 11 built the server and connected the app to it:</p>
   <div class="two">
     <ul class="tasks">
       <li class="ok">App-side connection code (HttpBankingApi), written and tested</li>
       <li class="ok">One switch between demo data and the real server</li>
-      <li class="ok">Secure sign-in token sent with every request</li>
-      <li>Spring Boot server with an endpoint for each action (about 15 groups: sign-in, accounts, transfers, bills, cards, goals…)</li>
+      <li class="ok">Spring Boot server: 50 endpoints in 17 groups (sign-in, accounts, transfers, bills, cards, goals, staff…)</li>
+      <li class="ok">MySQL database with 18 tables, from users and accounts to the audit log</li>
     </ul>
     <ul class="tasks">
-      <li>MySQL database: users, accounts, transactions, payees, cards, billers, goals, deposits, notifications, budgets and an audit log</li>
-      <li>Real sign-in and OTP from the server; MPIN checked on the server</li>
-      <li>Transfers saved safely, so money is never counted twice</li>
-      <li>Switch the setting from “demo” to “server” and test again</li>
+      <li class="ok">Real sign-in with a one-time code; MPIN checked on the server</li>
+      <li class="ok">Every payment saved safely, so money is never counted twice</li>
+      <li class="ok">Daily limits on money going out, and staff tools</li>
+      <li class="ok">248 automatic tests, and the app tested against the server</li>
     </ul>
   </div>
+  <p style="margin-top:3mm"><b>Next, if wanted:</b> put the server online, so the public website can use it instead of demo data.</p>
 
   <h3>Links</h3>
   <table>
@@ -632,16 +634,18 @@
     <tr><td>Source code (GitHub)</td><td><a class="link" href="https://github.com/ayushsaha56789-star/NexaBank" style="text-decoration:none">https://github.com/ayushsaha56789-star/NexaBank</a><br/><span style="font-size:8.6pt">All the code and the full history of changes. The repository is public.</span></td></tr>
     <tr><td>Project plan</td><td><code>docs/PROJECT_PLAN.md</code> and <code>docs/reports/NexaBank-Project-Plan.pdf</code></td></tr>
     <tr><td>User guide</td><td><code>docs/reports/NexaBank-User-Guide.pdf</code>: step-by-step help for people using the app</td></tr>
+    <tr><td>The server</td><td><code>backend/README.md</code> (how to run it) and <code>backend/API.md</code> (every endpoint)</td></tr>
   </table>
 
   <h3>Running it on a computer</h3>
   <p>Install <b>Node.js</b>, download the code from GitHub, then in the project folder run:</p>
-  <pre class="tree">npm install     <span class="c"># one time: downloads the tools</span>
-npm start       <span class="c"># opens the app at http://localhost:4200</span></pre>
+  <pre class="tree">npm install            <span class="c"># one time: downloads the tools</span>
+npm start              <span class="c"># opens the app at http://localhost:4200</span>
+npm run start:backend  <span class="c"># the same app against the server (start it first)</span></pre>
 
-  <div class="callout"><b>In one sentence:</b> NexaBank’s customer-facing app is complete, tested and ready to show; the backend is the next big step, and the app is already prepared for it.</div>
+  <div class="callout"><b>In one sentence:</b> NexaBank is a complete, tested digital bank app with its own Spring Boot and MySQL server; the public website runs on demo data so anyone can try it safely.</div>
 
-  <div class="foot"><span>NexaBank · Project Guide</span><span>14 December 2026</span></div>
+  <div class="foot"><span>NexaBank · Project Guide</span><span>27 December 2026</span></div>
 </section>
 
 </body>
