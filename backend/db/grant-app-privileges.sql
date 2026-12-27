@@ -23,6 +23,10 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON nexabank.refresh_tokens    TO 'nexa_app'
 GRANT SELECT, INSERT, UPDATE, DELETE ON nexabank.otp_challenges    TO 'nexa_app'@'%';
 GRANT SELECT, INSERT, UPDATE, DELETE ON nexabank.step_up_tokens    TO 'nexa_app'@'%';
 
+-- Rate limits and unknown-email sign-in lockouts, shared by every API instance (V7)
+GRANT SELECT, INSERT, UPDATE, DELETE ON nexabank.rate_buckets           TO 'nexa_app'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON nexabank.unknown_login_failures TO 'nexa_app'@'%';
+
 -- Money
 GRANT SELECT, INSERT, UPDATE         ON nexabank.accounts          TO 'nexa_app'@'%';
 GRANT SELECT, INSERT                 ON nexabank.transactions      TO 'nexa_app'@'%';

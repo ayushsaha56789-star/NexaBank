@@ -50,7 +50,7 @@ class PayeeAccountMigrationIntegrationTest {
         payee(jdbc, "pay_n00001", "usr_m2", numbers.get(0));
 
         Flyway.configure().dataSource(ds).locations("classpath:db/migration")
-                .javaMigrations(new PayeeAccountBackfill(accounts)).load().migrate();
+                .javaMigrations(new PayeeAccountBackfill(accounts)).target("5").load().migrate();
 
         assertThat(jdbc.sql("SELECT version FROM flyway_schema_history WHERE success = 1 AND version IS NOT NULL"
                 + " ORDER BY installed_rank").query(String.class).list()).containsExactly("1", "2", "3", "4", "5");

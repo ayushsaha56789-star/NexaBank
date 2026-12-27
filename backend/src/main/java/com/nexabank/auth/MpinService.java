@@ -16,7 +16,7 @@ import com.nexabank.common.TxOutcome;
 import com.nexabank.config.NexaProperties;
 import com.nexabank.security.CurrentUser;
 import com.nexabank.security.PasswordHasher;
-import com.nexabank.security.RateLimiter;
+import com.nexabank.security.SharedRateLimiter;
 
 /**
  * The 4-digit MPIN that confirms payments and card actions.
@@ -31,14 +31,14 @@ public class MpinService {
     private final UserRepository users;
     private final PasswordHasher hasher;
     private final StepUpService stepUp;
-    private final RateLimiter limiter;
+    private final SharedRateLimiter limiter;
     private final AuditService audit;
     private final SecurityAlerts alerts;
     private final Clock clock;
     private final NexaProperties props;
     private final TransactionTemplate tx;
 
-    public MpinService(UserRepository users, PasswordHasher hasher, StepUpService stepUp, RateLimiter limiter,
+    public MpinService(UserRepository users, PasswordHasher hasher, StepUpService stepUp, SharedRateLimiter limiter,
             AuditService audit, SecurityAlerts alerts, Clock clock, NexaProperties props,
             PlatformTransactionManager txManager) {
         this.users = users;

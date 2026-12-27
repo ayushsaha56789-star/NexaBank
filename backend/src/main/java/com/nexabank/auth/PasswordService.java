@@ -15,7 +15,7 @@ import com.nexabank.config.NexaProperties;
 import com.nexabank.security.CurrentUser;
 import com.nexabank.security.PasswordHasher;
 import com.nexabank.security.PasswordPolicy;
-import com.nexabank.security.RateLimiter;
+import com.nexabank.security.SharedRateLimiter;
 
 /** PUT /me/password, and the password re-check used for sensitive changes. */
 @Service
@@ -25,7 +25,7 @@ public class PasswordService {
     private final PasswordHasher hasher;
     private final PasswordPolicy policy;
     private final SessionService sessions;
-    private final RateLimiter limiter;
+    private final SharedRateLimiter limiter;
     private final AuditService audit;
     private final SecurityAlerts alerts;
     private final Clock clock;
@@ -33,7 +33,7 @@ public class PasswordService {
     private final TransactionTemplate tx;
 
     public PasswordService(UserRepository users, PasswordHasher hasher, PasswordPolicy policy, SessionService sessions,
-            RateLimiter limiter, AuditService audit, SecurityAlerts alerts, Clock clock, NexaProperties props,
+            SharedRateLimiter limiter, AuditService audit, SecurityAlerts alerts, Clock clock, NexaProperties props,
             PlatformTransactionManager txManager) {
         this.users = users;
         this.hasher = hasher;

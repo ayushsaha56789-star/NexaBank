@@ -9,14 +9,15 @@ import org.springframework.stereotype.Component;
 import com.nexabank.common.ApiException;
 
 /**
- * In-memory token buckets, one per (rule, key): {@code perMinute} requests, refilled
- * continuously, so a client can burst to the limit and then gets one request every
- * {@code 60/perMinute} seconds.
+ * In-memory token buckets, one per (rule, key), for the traffic limits that {@link RateLimitFilter}
+ * applies to every request: per IP on /auth, per signed-in user, per IP without a token. See
+ * {@link TokenBucket} for the arithmetic.
  *
- * <p>This runs in one process. With several API instances behind a load balancer, put the
- * limits at the gateway (or move these buckets to Redis) so a client can't multiply its budget
- * by the number of instances. Account lockouts don't depend on this: they are kept in the
- * database.
+ * <p>Each API instance has its own, so with several instances behind a load balancer a client
+ * gets that many times the allowance: enforce these at the gateway too. They are kept here
+ * because they run on every request and a database write per request would cost more than it
+ * protects. The limits that protect an account (per email, per user on MPIN and password checks)
+ * are shared by every instance: see {@link SharedRateLimiter}. So are the lockouts.
  */
 @Component
 public class RateLimiter {
@@ -48,7 +49,7 @@ public class RateLimiter {
                 return 60;
             }
         }
-        Bucket b = buckets.computeIfAbsent(id, k -> new Bucket(perMinute, now));
+        Bucket b = buckets.computeIfAbsent(id, k -> new Bucket(TokenBucket.full(perMinute, now)));
         return b.take(perMinute, now);
     }
 
@@ -75,27 +76,20 @@ public class RateLimiter {
     }
 
     private static final class Bucket {
-        private double tokens;
-        private long last;
+        private TokenBucket state;
 
-        Bucket(int capacity, long now) {
-            this.tokens = capacity;
-            this.last = now;
+        Bucket(TokenBucket state) {
+            this.state = state;
         }
 
-        synchronized long take(int capacity, long now) {
-            double perMs = capacity / 60_000.0;
-            tokens = Math.min(capacity, tokens + Math.max(0, now - last) * perMs);
-            last = Math.max(last, now);
-            if (tokens >= 1) {
-                tokens -= 1;
-                return 0;
-            }
-            return Math.max(1, (long) Math.ceil((1 - tokens) / perMs / 1000.0));
+        synchronized long take(int perMinute, long now) {
+            TokenBucket.Taken taken = state.take(perMinute, now);
+            state = taken.after();
+            return taken.waitSeconds();
         }
 
         synchronized long idleSince(long now) {
-            return now - last;
+            return now - state.lastMillis();
         }
     }
 }

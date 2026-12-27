@@ -287,7 +287,7 @@ customer routes return `403`, and customers get `403` here. Every action is audi
 | `GET /admin/users/{id}` | Both | Status, lockouts, KYC, sessions and accounts (masked). SUPPORT gets `404` for a staff member and doesn't see session IPs. |
 | `POST /admin/users/{id}/lock` | ADMIN | `{reason, password}`: `reason` is up to 200 characters, `password` is the admin's own. Signs the user out everywhere and stops them signing in (`ACCOUNT_DISABLED`). A closed (`DISABLED`) account gets `409 USER_DISABLED`. |
 | `POST /admin/users/{id}/unlock` | ADMIN | `{reason, password}`. Sets the user back to active and clears any sign-in or MPIN lockout. |
-| `POST /admin/users/{id}/sessions/revoke` | Both | Signs the user out everywhere. Returns `{revoked}`. |
+| `POST /admin/users/{id}/sessions/revoke` | Both | `{reason, password}`, as for lock: `password` is the staff member's own. Signs the user out everywhere. Returns `{revoked}`. |
 | `GET /admin/audit?userId=&action=&before=&limit=` | ADMIN | Newest first, up to 100 per page; pass `nextBefore` as `before` for the next page. Returns `{events: [{id, occurredAt, action, outcome, actorUserId, subjectUserId, sessionId, ip, requestId, details}], nextBefore}`. |
 
 Some actions are refused whatever the role:
@@ -295,7 +295,8 @@ Some actions are refused whatever the role:
 - Staff acting on their own account get `422 OWN_ACCOUNT`.
 - Locking or unlocking an ADMIN gets `403 TARGET_IS_ADMIN`. An administrator's account is changed
   by operations in the database, not by a peer.
-- A wrong password on lock or unlock gets `422 PASSWORD_INVALID`.
+- A wrong password on lock, unlock or revoke gets `422 PASSWORD_INVALID`, and counts toward the
+  staff member's own sign-in lockout.
 
 ## Errors
 
@@ -348,8 +349,10 @@ count against the outbound limits. The limits are configurable (`nexa.limits.*`)
 above are the defaults.
 
 Rate limits apply to the path as the server routes it, so percent-encoding a segment
-(`/api/v1/%61uth/login`) doesn't move a request out of its limit. They are counted in each server
-process. With more than one instance, enforce them at the gateway as well (see README).
+(`/api/v1/%61uth/login`) doesn't move a request out of its limit. The limits per email and the
+MPIN and password checks per user are counted in the database, so they hold across every server
+process. The ones per IP, and the 300 a minute per user, are counted in each process: with more
+than one instance, enforce those at the gateway as well (see README).
 
 ### Health
 

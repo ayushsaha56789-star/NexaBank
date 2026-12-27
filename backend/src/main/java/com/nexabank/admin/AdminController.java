@@ -60,8 +60,8 @@ public class AdminController {
 
     @PostMapping("/users/{id}/sessions/revoke")
     public ResponseEntity<RevokeResult> revokeSessions(@AuthenticationPrincipal CurrentUser me,
-            @PathVariable("id") String id) {
-        return noStore(admin.revokeSessions(me, id));
+            @PathVariable("id") String id, @RequestBody(required = false) StatusChange body) {
+        return noStore(admin.revokeSessions(me, id, body));
     }
 
     @GetMapping("/audit")

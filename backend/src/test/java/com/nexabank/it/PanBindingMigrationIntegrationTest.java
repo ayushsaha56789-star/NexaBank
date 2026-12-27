@@ -63,7 +63,7 @@ class PanBindingMigrationIntegrationTest {
             card(jdbc, cardId(i), i % 2 == 0 ? "usr_p1" : "usr_p2", stored, CardNumbers.last4(pan));
         }
 
-        flyway(ds).load().migrate();
+        flyway(ds).target("6").load().migrate();
 
         assertThat(versions(jdbc)).containsExactly("1", "2", "3", "4", "5", "6");
         List<Map<String, Object>> cards = jdbc.sql("SELECT id, pan_enc FROM cards ORDER BY id").query().listOfRows();
@@ -108,7 +108,7 @@ class PanBindingMigrationIntegrationTest {
         String lost = TestCrypto.encryptUnbound("t9", "field t9", "KLMNO2468P");
         profile(jdbc, "usr_q2", "NX00000012", lost);
 
-        assertThatThrownBy(() -> flyway(ds).load().migrate())
+        assertThatThrownBy(() -> flyway(ds).target("6").load().migrate())
                 .hasStackTraceContaining("customer_profiles row usr_q2")
                 .satisfies(e -> assertThat(stackTrace(e)).doesNotContain(lost).doesNotContain("KLMNO2468P"));
 
@@ -121,12 +121,13 @@ class PanBindingMigrationIntegrationTest {
         // record is removed, even though this migration's own writes were rolled back.
         assertThat(jdbc.sql("SELECT success FROM flyway_schema_history WHERE version = '6'").query(Boolean.class)
                 .list()).containsExactly(false);
-        assertThatThrownBy(() -> flyway(ds).load().migrate()).hasMessageContaining("failed migration to version 6");
+        assertThatThrownBy(() -> flyway(ds).target("6").load().migrate())
+                .hasMessageContaining("failed migration to version 6");
 
         // The recovery the README gives: deal with the row, remove the record, start again.
         jdbc.sql("UPDATE customer_profiles SET pan_enc = NULL WHERE user_id = 'usr_q2'").update();
         jdbc.sql("DELETE FROM flyway_schema_history WHERE version = '6' AND success = 0").update();
-        flyway(ds).load().migrate();
+        flyway(ds).target("6").load().migrate();
         assertThat(versions(jdbc)).containsExactly("1", "2", "3", "4", "5", "6");
         assertThat(crypto.decrypt(jdbc.sql("SELECT pan_enc FROM cards WHERE id = 'crd_q1'").query(String.class).single(),
                 CardPans.context("crd_q1"))).isEqualTo(pan);
@@ -137,7 +138,10 @@ class PanBindingMigrationIntegrationTest {
         return new DriverManagerDataSource(db.url(), db.user(), db.password());
     }
 
-    /** Flyway as the API runs it: the SQL migrations and both Java ones. */
+    /**
+     * Flyway as the API runs it: the SQL migrations and both Java ones. The tests stop at the
+     * version they check, so later migrations don't change what they see.
+     */
     private FluentConfiguration flyway(DataSource ds) {
         return Flyway.configure().dataSource(ds).locations("classpath:db/migration")
                 .javaMigrations(new PayeeAccountBackfill(new PayeeAccounts(crypto)), new PanBindingMigration(crypto));

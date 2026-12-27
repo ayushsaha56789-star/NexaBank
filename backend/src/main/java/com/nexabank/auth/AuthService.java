@@ -23,7 +23,7 @@ import com.nexabank.common.TxOutcome;
 import com.nexabank.config.NexaProperties;
 import com.nexabank.security.PasswordHasher;
 import com.nexabank.security.PasswordPolicy;
-import com.nexabank.security.RateLimiter;
+import com.nexabank.security.SharedRateLimiter;
 
 /**
  * Sign-in (password, then a one-time code) and registration (verify the email, then set a
@@ -61,7 +61,7 @@ public class AuthService {
     private final OtpCodes codes;
     private final OtpSender sender;
     private final LoginLockout unknownLockout;
-    private final RateLimiter limiter;
+    private final SharedRateLimiter limiter;
     private final AuditService audit;
     private final SecurityAlerts alerts;
     private final CustomerProvisioner provisioner;
@@ -71,8 +71,8 @@ public class AuthService {
 
     public AuthService(UserRepository users, OtpChallengeRepository challenges, SessionService sessions,
             PasswordHasher hasher, PasswordPolicy policy, OtpCodes codes, OtpSender sender, LoginLockout unknownLockout,
-            RateLimiter limiter, AuditService audit, SecurityAlerts alerts, CustomerProvisioner provisioner, Clock clock,
-            NexaProperties props, PlatformTransactionManager txManager) {
+            SharedRateLimiter limiter, AuditService audit, SecurityAlerts alerts, CustomerProvisioner provisioner,
+            Clock clock, NexaProperties props, PlatformTransactionManager txManager) {
         this.users = users;
         this.challenges = challenges;
         this.sessions = sessions;

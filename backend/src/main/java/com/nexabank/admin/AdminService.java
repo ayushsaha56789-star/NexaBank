@@ -42,7 +42,7 @@ import com.nexabank.ledger.AccountRepository;
 import com.nexabank.profile.CustomerProfile;
 import com.nexabank.profile.CustomerProfileRepository;
 import com.nexabank.security.CurrentUser;
-import com.nexabank.security.RateLimiter;
+import com.nexabank.security.SharedRateLimiter;
 
 /**
  * Staff tools under /api/v1/admin/** (the security chain already requires SUPPORT or ADMIN).
@@ -52,7 +52,8 @@ import com.nexabank.security.RateLimiter;
  *   <li>ADMIN only: lock and unlock a user, read the audit log.
  *   <li>Staff accounts (SUPPORT or ADMIN) are visible to ADMIN only; to SUPPORT they don't exist.
  *   <li>Nobody acts on their own account here, and no one can lock an administrator.
- *   <li>Lock and unlock need a reason and the staff member's password again.
+ *   <li>Lock, unlock and signing a user out need a reason and the staff member's password
+ *       again, so a stolen staff session can't use them on its own.
  *   <li>Every call is audited, refusals included. Search terms are not written to the audit log
  *       (they are often an email or phone number).
  * </ul>
@@ -77,13 +78,13 @@ public class AdminService {
     private final AuditService audit;
     private final PasswordService passwords;
     private final SecurityAlerts alerts;
-    private final RateLimiter limiter;
+    private final SharedRateLimiter limiter;
     private final TransactionTemplate tx;
     private final Clock clock;
 
     public AdminService(UserRepository users, SessionRepository sessionRepo, SessionService sessions,
             AccountRepository accounts, CustomerProfileRepository profiles, AuditRepository auditLog,
-            AuditService audit, PasswordService passwords, SecurityAlerts alerts, RateLimiter limiter,
+            AuditService audit, PasswordService passwords, SecurityAlerts alerts, SharedRateLimiter limiter,
             PlatformTransactionManager txManager, Clock clock) {
         this.users = users;
         this.sessionRepo = sessionRepo;
@@ -112,8 +113,8 @@ public class AdminService {
      *   <li>otherwise: users whose full name contains {@code q}, or whose id is {@code q}.
      * </ul>
      */
-    @Transactional(timeout = 15)
     public List<UserSummary> search(CurrentUser me, String q, Integer limit) {
+        // Before the transaction: the limiter takes a connection of its own.
         limiter.check("admin-search", me.userId(), SEARCHES_PER_MINUTE);
         String term = Text.clean(q);
         if (term == null || term.length() < SEARCH_MIN || term.length() > SEARCH_MAX) {
@@ -127,14 +128,16 @@ public class AdminService {
         String name = email == null && phone == null ? "%" + escapeLike(term.toLowerCase(Locale.ROOT)) + "%" : null;
         String id = email == null && phone == null ? term : null;
         boolean admin = me.has(Role.ADMIN);
-        List<UserSummary> found = users.search(email, phone, id, name, PageRequest.of(0, size)).stream()
-                .filter(u -> admin || !isStaff(u))
-                .map(AdminService::summary)
-                .toList();
-        // The kind of search, never the term (often an email or phone number).
-        audit.record(AuditActions.ADMIN_USER_VIEW, AuditService.SUCCESS, null,
-                "search by " + kind + ", " + found.size() + " results");
-        return found;
+        return tx.execute(status -> {
+            List<UserSummary> found = users.search(email, phone, id, name, PageRequest.of(0, size)).stream()
+                    .filter(u -> admin || !isStaff(u))
+                    .map(AdminService::summary)
+                    .toList();
+            // The kind of search, never the term (often an email or phone number).
+            audit.record(AuditActions.ADMIN_USER_VIEW, AuditService.SUCCESS, null,
+                    "search by " + kind + ", " + found.size() + " results");
+            return found;
+        });
     }
 
     @Transactional(timeout = 15)
@@ -236,15 +239,21 @@ public class AdminService {
         });
     }
 
-    /** Signs a user out on every device. SUPPORT or ADMIN; a staff target needs ADMIN. */
-    public RevokeResult revokeSessions(CurrentUser me, String userId) {
+    /**
+     * Signs a user out on every device. SUPPORT or ADMIN; a staff target needs ADMIN. Like lock
+     * and unlock, it needs a reason and the staff member's password.
+     */
+    public RevokeResult revokeSessions(CurrentUser me, String userId, StatusChange body) {
         String action = AuditActions.ADMIN_SESSIONS_REVOKE;
         User target = visibleUser(me, userId);
         notSelf(me, target, action, "Use Settings › Security to sign out your own devices.");
+        String reason = Text.require("reason", body == null ? null : body.reason(), REASON_MAX, "Reason");
+        passwords.confirm(me, body.password(), action);
         return tx.execute(status -> {
             User u = users.lockById(target.getId()).orElseThrow(() -> ApiException.notFound("User"));
             int ended = sessions.revokeAll(u.getId(), null, SessionService.REASON_ADMIN);
-            audit.record(action, AuditService.SUCCESS, u.getId(), ended + " sessions ended");
+            audit.record(action, AuditService.SUCCESS, u.getId(),
+                    "reason=" + reason + "; " + ended + " sessions ended");
             if (ended > 0) {
                 alerts.send(u, "Signed out by the bank",
                         "The bank signed you out on all your devices. Sign in again to continue.");

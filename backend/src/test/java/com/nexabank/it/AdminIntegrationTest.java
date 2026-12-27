@@ -232,10 +232,39 @@ class AdminIntegrationTest extends IntegrationTestBase {
                 .isEqualTo(404);
         assertThat(api.get("/me").as(admin).send().status()).isEqualTo(200);
 
-        Res revoke = api.post("/admin/users/" + c.userId() + "/sessions/revoke").as(support).send();
+        Res revoke = api.post("/admin/users/" + c.userId() + "/sessions/revoke").as(support).json(change).send();
         assertThat(revoke.status()).as("%s", revoke).isEqualTo(200);
         assertThat(revoke.json().path("revoked").asInt()).isPositive();
         assertThat(api.get("/accounts").as(c).send().status()).isEqualTo(401);
+    }
+
+    @Test
+    void signingACustomerOutNeedsAReasonAndTheStaffPassword() {
+        Session support = newStaff(Role.SUPPORT);
+        Session c = newCustomer();
+        String path = "/admin/users/" + c.userId() + "/sessions/revoke";
+
+        Res none = api.post(path).as(support).send();
+        assertThat(none.status()).as("%s", none).isEqualTo(400);
+        assertThat(none.json().path("fields").has("reason")).as("%s", none).isTrue();
+        Res noPassword = api.post(path).as(support).json(Map.of("reason", "Customer reported a lost phone")).send();
+        assertThat(noPassword.status()).as("%s", noPassword).isEqualTo(400);
+        assertThat(noPassword.json().path("fields").has("password")).as("%s", noPassword).isTrue();
+        Res wrong = api.post(path).as(support)
+                .json(Map.of("reason", "Customer reported a lost phone", "password", "Not#The-Password1")).send();
+        assertThat(wrong.status()).as("%s", wrong).isEqualTo(422);
+        assertThat(wrong.code()).isEqualTo("PASSWORD_INVALID");
+        assertThat(api.get("/accounts").as(c).send().status()).as("still signed in").isEqualTo(200);
+        assertThat(jdbc.sql("SELECT failed_logins FROM users WHERE id = :id").param("id", support.userId())
+                .query(Integer.class).single()).as("the wrong password counts toward the staff lockout").isEqualTo(1);
+
+        Res revoke = api.post(path).as(support)
+                .json(Map.of("reason", "Customer reported a lost phone", "password", ADMIN_PASSWORD)).send();
+        assertThat(revoke.status()).as("%s", revoke).isEqualTo(200);
+        assertThat(api.get("/accounts").as(c).send().status()).isEqualTo(401);
+        assertThat(jdbc.sql("SELECT details FROM audit_log WHERE action = 'ADMIN_SESSIONS_REVOKE' AND outcome = 'SUCCESS'"
+                + " AND subject_user_id = :id").param("id", c.userId()).query(String.class).single())
+                .startsWith("reason=Customer reported a lost phone; ");
     }
 
     @Test
@@ -249,7 +278,7 @@ class AdminIntegrationTest extends IntegrationTestBase {
         api.post("/admin/users/" + c.userId() + "/lock").as(admin).json(change).send();
         api.post("/admin/users/" + c.userId() + "/unlock").as(admin).json(change).send();
         Session back = signInAgain(c);
-        api.post("/admin/users/" + c.userId() + "/sessions/revoke").as(admin).send();
+        api.post("/admin/users/" + c.userId() + "/sessions/revoke").as(admin).json(change).send();
         assertThat(api.get("/accounts").as(back).send().status()).isEqualTo(401);
 
         Res page = api.get("/admin/audit?userId=" + c.userId() + "&limit=100").as(admin).send();

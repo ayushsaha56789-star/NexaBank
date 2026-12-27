@@ -124,9 +124,9 @@ the ledger and audit log:
    mysql -u root -p nexabank < db/grant-app-privileges.sql
    ```
 
-Run step 3 again after any migration that adds a table. Migrations that only change existing
-tables or their data, such as V2 to V6, don't need it. The server's time zone doesn't matter:
-the URL pins the session to UTC, and every timestamp is stored in UTC.
+Run step 3 again after any migration that adds a table, such as V7. Migrations that only
+change existing tables or their data, such as V2 to V6, don't need it. The server's time zone
+doesn't matter: the URL pins the session to UTC, and every timestamp is stored in UTC.
 
 Migrations are never edited once they have been applied. Hibernate only validates the schema
 (`ddl-auto: validate`), so an entity that doesn't match the tables stops the server at startup.
@@ -142,6 +142,10 @@ of the API before the new one starts: an older version writes values the new one
   its row. It decrypts each one and encrypts it again under the active key, with the row's id
   in the associated data, which also moves it off any retired key. Every key that ever wrote a
   card number or PAN must still be in `NEXA_FIELD_KEYS`.
+- **From V6:** V7 adds `rate_buckets` and `unknown_login_failures`, which hold the per-account
+  rate limits and the lockout of unknown emails for every instance. Run
+  `db/grant-app-privileges.sql` again after it: until `nexa_app` has rights on the two tables,
+  sign-in, registration, staff search and every MPIN or password check fail.
 
 **If V4 or V6 fails.** Each runs in one transaction, so none of its writes are kept. Flyway
 still records the failed version in `flyway_schema_history`, though, because MySQL can't roll
@@ -163,7 +167,7 @@ never carries roles.
 | Role | May use |
 |---|---|
 | `CUSTOMER` | their own data under `/api/v1/**` |
-| `SUPPORT` | the read-only staff tools under `/api/v1/admin/**`: customer search with masked data, and session revocation |
+| `SUPPORT` | the read-only staff tools under `/api/v1/admin/**`: customer search with masked data, and signing a customer out (with a reason and the staff member's password) |
 | `ADMIN` | everything `SUPPORT` can, plus locking and unlocking customers and reading the audit log |
 
 **The first administrator.** Set these before a start:
@@ -251,7 +255,9 @@ Run a single class with `-Dtest=AuthIntegrationTest`.
 In short (API.md has the details each client must follow):
 
 - **Passwords:** Argon2id (19 MiB, 2 iterations). The policy needs 8 to 128 characters and
-  rejects common passwords and ones containing the user's name or email. Five failed sign-ins lock the account for 15 minutes.
+  rejects common passwords and ones containing the user's name or email. Five failed sign-ins
+  lock the account for 15 minutes. An email with no account locks the same way, so the answers
+  don't tell anyone which emails are customers.
 - **Sign-in:** password first, then a 6-digit code by email. A code lasts 5 minutes and allows
   5 attempts. Codes are stored only as HMACs.
 - **Sessions:**
@@ -283,7 +289,10 @@ In short (API.md has the details each client must follow):
     two endpoints that use the cookie, also need `X-Requested-With: NexaBank`.
   - **Request handling:** request bodies are capped at 16 KB, and error bodies never include
     stack traces or internal messages.
-  - **Rate limits:** applied per IP, per email and per user.
+  - **Rate limits:** sign-in and registration per email, MPIN and password checks per user,
+    and staff searches per staff member, are kept in the database, so every instance shares
+    them. The email or user id is stored only as an HMAC. The traffic limits per IP and per
+    user are kept in each instance's memory; see [Known limitations](#known-limitations).
 - **Data at rest:** PAN, card numbers and payee account numbers are encrypted with AES-256-GCM
   under a rotatable keyring. Each value is bound to its row: the associated data holds the
   column and row id, so a value copied onto another customer's row doesn't decrypt there, and
@@ -297,21 +306,19 @@ In short (API.md has the details each client must follow):
 These came out of the security review and were left open on purpose. Fix them before they
 matter for your deployment.
 
-1. **Counters are per instance.**
-   - **What:** rate limits, the sign-in lockout for unknown emails, and the attempt counters
-     outside the database are kept in memory (an LRU of 50,000 entries per counter).
-   - **Effect:** with N instances, an attacker gets up to N times the allowance.
-   - **To fix:** before running more than one instance, enforce the limits at the gateway, or
-     move the counters to a shared store such as Redis.
+1. **Traffic limits are per instance.**
+   - **What:** the limits that `RateLimitFilter` applies to every request (per IP on `/auth`,
+     per signed-in user, per IP without a token) are kept in each instance's memory. A
+     database write on every request would cost more than it protects. The limits that
+     protect an account, and both lockouts, are shared through the database.
+   - **Effect:** with N instances, a client gets up to N times the traffic allowance.
+   - **To fix:** before running more than one instance, enforce these limits at the gateway.
 2. **Lockout as denial of service.** Anyone who knows a customer's email can keep their account
    locked by failing sign-ins every 15 minutes. That is the price of a lockout. Watch for it in
    the audit log (`AUTH_LOGIN_LOCKED`) and rate-limit by IP at the edge.
 3. **`nexa_app` can insert into `user_roles`.** Registration and the admin bootstrap need this
    right. If the running API were fully taken over, it could grant itself a role. Watch the
    table, or move registration's role insert behind a database procedure.
-4. **SUPPORT can revoke sessions without confirming a password.** Locking and unlocking need the
-   admin's password and a reason; revoking sessions needs neither, because it only signs a
-   customer out. It is audited.
-5. **No step-up on adding a payee or biller.** Adding one needs only a signed-in session. Money
+4. **No step-up on adding a payee or biller.** Adding one needs only a signed-in session. Money
    to a new payee or biller is held by the new-recipient limit instead, and every payment still
    needs the MPIN.
