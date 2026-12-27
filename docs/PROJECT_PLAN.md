@@ -299,6 +299,13 @@ Each page clears the link from the address bar once it has acted on it.
 - **Fix:** after revealing card details, the next MPIN prompt on Cards (e.g. Block card) opened already filled and stuck. The pad is now cleared each time it opens.
 - **Checks:** mock and backend builds are clean, and the smoke test passes 10/10 (it now also covers reveal, block → replace and card bill payment). A Settings check (change MPIN, a wrong current MPIN, the device list) passes in mock mode.
   - An http-mode check runs the backend build against a fake API in the browser. It passes 9/9: sign-in, a reload bringing the session back, an MPIN locked after 3 wrong tries, then reset (a wrong password first) with the transfer completing, "Forgot MPIN?" on Cards, the device list (phone icon for iOS, a device already gone just refreshes the list), change password, the http-mode wording, and no credit, debit or security notifications posted by the app.
+  - A live pass ran the backend build against the real dev backend, on a scratch database. All of these work:
+    - Sign-in with password and OTP, and a reload bringing the session back from the refresh cookie.
+    - A ₹500 transfer to a saved payee with the MPIN, then the transfer in the account history and the server's debit alert in the bell.
+    - Card details revealed with the MPIN, then freeze and unfreeze.
+    - The masked mobile shown as sent, and an address saved and then put back.
+    - The device list from the server, and logout.
+  - It found no response that didn't fit the app. The only console line is Angular dev mode logging a skipped page transition; production builds don't log it.
 
 **Backend: in progress.** Spring Boot 4 on Java 21 with MySQL and Flyway, package `com.nexabank`. The dev profile listens on 8081 (`PORT` overrides it; production defaults to 8080). Its API contract will live in `backend/API.md`.
 
