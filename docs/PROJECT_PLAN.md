@@ -294,6 +294,8 @@ Each page clears the link from the address bar once it has acted on it.
   - Deleting a goal refunds its savings in one call.
   - The server sets the FD rate.
 - **Profile:** in http mode, name, email and mobile are locked by KYC; address and city can be edited.
+  - The server sends the mobile and PAN masked (e.g. "+91 ••••• •0000", "ABCXXXX34F"), and leaves out date of birth and PAN until KYC is done. Settings shows them as sent, or "Added when your KYC is complete". Only address and city are checked and saved, so a masked mobile no longer blocks saving.
+  - Nexa AI's recharge answer mentions your number only when it has all 10 digits.
 - **Fix:** after revealing card details, the next MPIN prompt on Cards (e.g. Block card) opened already filled and stuck. The pad is now cleared each time it opens.
 - **Checks:** mock and backend builds are clean, and the smoke test passes 10/10 (it now also covers reveal, block → replace and card bill payment). A Settings check (change MPIN, a wrong current MPIN, the device list) passes in mock mode.
   - An http-mode check runs the backend build against a fake API in the browser. It passes 9/9: sign-in, a reload bringing the session back, an MPIN locked after 3 wrong tries, then reset (a wrong password first) with the transfer completing, "Forgot MPIN?" on Cards, the device list (phone icon for iOS, a device already gone just refreshes the list), change password, the http-mode wording, and no credit, debit or security notifications posted by the app.

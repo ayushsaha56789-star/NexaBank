@@ -136,7 +136,9 @@
                         }
                       </label>
                     </div>
-                    <p class="hint-line subtle"><nx-icon name="info" [size]="14" /> Changing your email or mobile number sends a security alert.</p>
+                    @if (!remote) {
+                      <p class="hint-line subtle"><nx-icon name="info" [size]="14" /> Changing your email or mobile number sends a security alert.</p>
+                    }
                     <div class="form-actions">
                       <button type="button" class="btn btn-ghost" (click)="cancelEdit()" [disabled]="saving()">Cancel</button>
                       <button type="submit" class="btn btn-primary" [disabled]="saving() || !dirty()">
@@ -153,7 +155,14 @@
                     <div><dt><nx-icon name="user" [size]="15" /> Full name</dt><dd>{{ p.firstName }} {{ p.lastName }}</dd></div>
                     <div><dt><nx-icon name="mail" [size]="15" /> Email</dt><dd class="truncate">{{ p.email }}</dd></div>
                     <div><dt><nx-icon name="phone" [size]="15" /> Mobile</dt><dd class="num">{{ p.phone }}</dd></div>
-                    <div><dt><nx-icon name="calendar" [size]="15" /> Date of birth</dt><dd>{{ p.dob | date: 'd MMM y' }} <span class="subtle">({{ age() }})</span></dd></div>
+                    <div>
+                      <dt><nx-icon name="calendar" [size]="15" /> Date of birth</dt>
+                      @if (p.dob) {
+                        <dd>{{ p.dob | date: 'd MMM y' }} <span class="subtle">({{ age() }})</span></dd>
+                      } @else {
+                        <dd class="subtle">Added when your KYC is complete</dd>
+                      }
+                    </div>
                     <div class="kv-wide"><dt><nx-icon name="map-pin" [size]="15" /> Address</dt><dd>{{ p.address }}<br />{{ p.city }}</dd></div>
                   </dl>
                 }
@@ -166,9 +175,13 @@
                     <span class="icon-tile sm"><nx-icon name="file-text" [size]="16" /></span>
                     <div class="grow">
                       <span class="meta">PAN</span>
-                      <strong class="num">{{ maskedPan() }}</strong>
+                      @if (p.pan) {
+                        <strong class="num">{{ maskedPan() }}</strong>
+                      } @else {
+                        <strong class="subtle">Added when your KYC is complete</strong>
+                      }
                     </div>
-                    @if (!remote) {
+                    @if (!remote && p.pan) {
                       <button class="icon-btn sm" (click)="showPan.set(!showPan())" [attr.aria-label]="showPan() ? 'Hide PAN' : 'Show PAN'" [nxTooltip]="showPan() ? 'Hide' : 'Show'">
                         <nx-icon [name]="showPan() ? 'eye-off' : 'eye'" [size]="15" />
                       </button>

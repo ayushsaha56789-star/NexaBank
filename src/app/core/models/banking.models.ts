@@ -11,9 +11,12 @@ export interface UserProfile {
   firstName: string;
   lastName: string;
   email: string;
+  /** Http mode: masked by the server, e.g. "+91 ••••• •0000". */
   phone: string;
-  dob: ISODate;
-  pan: string;
+  /** Absent in http mode until KYC is done. */
+  dob?: ISODate;
+  /** Http mode: always masked by the server, e.g. "ABCXXXX34F". Absent until KYC is done. */
+  pan?: string;
   address: string;
   city: string;
   upiId: string;

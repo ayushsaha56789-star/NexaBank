@@ -179,13 +179,18 @@ export default class SettingsPage {
 
   protected readonly errors = computed(() => {
     const d = this.draft();
+    const place = {
+      address: d.address.trim().length >= 8 ? '' : 'Enter your full address.',
+      city: d.city.trim().length >= 3 ? '' : 'Enter your city, state and PIN code.',
+    };
+    // Http mode: name, email and mobile are read-only (KYC-verified, and the mobile comes masked).
+    if (this.remote) return { firstName: '', lastName: '', email: '', phone: '', ...place };
     return {
       firstName: !d.firstName.trim() ? 'Enter your first name.' : /^[A-Za-z][A-Za-z .'-]{0,39}$/.test(d.firstName.trim()) ? '' : 'Use letters only.',
       lastName: !d.lastName.trim() ? 'Enter your last name.' : /^[A-Za-z][A-Za-z .'-]{0,39}$/.test(d.lastName.trim()) ? '' : 'Use letters only.',
       email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email.trim()) ? '' : 'Enter a valid email address.',
       phone: /^[6-9]\d{9}$/.test(d.phone) ? '' : 'Enter a valid 10-digit Indian mobile number.',
-      address: d.address.trim().length >= 8 ? '' : 'Enter your full address.',
-      city: d.city.trim().length >= 3 ? '' : 'Enter your city, state and PIN code.',
+      ...place,
     };
   });
   protected readonly valid = computed(() => Object.values(this.errors()).every((e) => !e));
@@ -193,6 +198,7 @@ export default class SettingsPage {
     const p = this.profile();
     const d = this.draft();
     if (!p) return false;
+    if (this.remote) return p.address !== d.address.trim() || p.city !== d.city.trim();
     return (
       p.firstName !== d.firstName.trim() ||
       p.lastName !== d.lastName.trim() ||
@@ -329,7 +335,9 @@ export default class SettingsPage {
 
   // ── Profile ──
   private resetDraft(p: UserProfile): void {
-    this.draft.set({ firstName: p.firstName, lastName: p.lastName, email: p.email, phone: digitsOf(p.phone), address: p.address, city: p.city });
+    // Http mode shows the masked mobile as sent ("••••• •0000" after the +91 prefix); it can't be edited there.
+    const phone = this.remote ? p.phone.replace(/^\+91\s*/, '') : digitsOf(p.phone);
+    this.draft.set({ firstName: p.firstName, lastName: p.lastName, email: p.email, phone, address: p.address, city: p.city });
     this.touched.set(false);
   }
 
@@ -364,18 +372,15 @@ export default class SettingsPage {
       return;
     }
     const d = this.draft();
-    const contactChanged = p.email !== d.email.trim() || digitsOf(p.phone) !== d.phone;
+    const contactChanged = !this.remote && (p.email !== d.email.trim() || digitsOf(p.phone) !== d.phone);
+    const place = { address: d.address.trim(), city: d.city.trim() };
     this.saving.set(true);
     try {
-      await this.store.updateProfile({
-        ...p,
-        firstName: d.firstName.trim(),
-        lastName: d.lastName.trim(),
-        email: d.email.trim(),
-        phone: formatPhone(d.phone),
-        address: d.address.trim(),
-        city: d.city.trim(),
-      });
+      await this.store.updateProfile(
+        this.remote
+          ? { ...p, ...place }
+          : { ...p, firstName: d.firstName.trim(), lastName: d.lastName.trim(), email: d.email.trim(), phone: formatPhone(d.phone), ...place },
+      );
       this.editing.set(false);
       this.onboarding.complete('profile');
       this.toast.success('Profile updated', 'Your details are saved.');

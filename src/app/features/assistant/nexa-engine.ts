@@ -933,18 +933,24 @@ const paySomeone: Handler = (q, ctx) => {
   );
 };
 
-const recharge: Handler = (_q, ctx) =>
-  ans(
+const recharge: Handler = (_q, ctx) => {
+  // Bills fills in your own number only when it has all 10 digits (http mode sends it masked).
+  const phone = ctx.profile?.phone ?? '';
+  const own = /^[6-9]\d{9}$/.test(phone.replace(/\D/g, '').slice(-10));
+  return ans(
     'recharge',
     [
       {
         kind: 'text',
-        text: `I'll open mobile recharge with **${ctx.profile?.phone || 'your number'}** filled in. Pick a plan and pay from any account.`,
+        text: own
+          ? `I'll open mobile recharge with **${phone}** filled in. Pick a plan and pay from any account.`
+          : `I'll open mobile recharge. Enter the number, pick a plan and pay from any account.`,
       },
     ],
     [{ label: 'Recharge now', icon: 'smartphone', link: '/app/bills?recharge=1', primary: true }],
     ['Which bills are due?'],
   );
+};
 
 const howtoTransfer: Handler = () =>
   ans(
