@@ -13,7 +13,8 @@ import com.nexabank.common.AssignedIdEntity;
 
 /**
  * KYC and contact details beyond the sign-in identity. The PAN is stored encrypted
- * ({@code pan_enc}, AES-GCM with the field key ring) and only ever shown masked.
+ * ({@code pan_enc}, AES-GCM with the field key ring), bound to the customer ({@link #panContext}),
+ * and only ever shown masked.
  */
 @Entity
 @Table(name = "customer_profiles")
@@ -99,6 +100,11 @@ public class CustomerProfile extends AssignedIdEntity {
 
     String getPanEncrypted() {
         return panEncrypted;
+    }
+
+    /** The associated data that binds a PAN to its customer's profile. */
+    public static String panContext(String userId) {
+        return "customer_profiles.pan_enc:" + Objects.requireNonNull(userId, "userId");
     }
 
     public String getAddress() {

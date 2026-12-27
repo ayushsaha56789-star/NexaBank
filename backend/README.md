@@ -124,18 +124,36 @@ the ledger and audit log:
    mysql -u root -p nexabank < db/grant-app-privileges.sql
    ```
 
-Run step 3 again after any migration that adds a table. Migrations that only change the
-columns of existing tables, such as V2 to V5, don't need it. The server's time zone doesn't matter: the URL pins the session to UTC,
-and every timestamp is stored in UTC.
+Run step 3 again after any migration that adds a table. Migrations that only change existing
+tables or their data, such as V2 to V6, don't need it. The server's time zone doesn't matter:
+the URL pins the session to UTC, and every timestamp is stored in UTC.
 
 Migrations are never edited once they have been applied. Hibernate only validates the schema
 (`ddl-auto: validate`), so an entity that doesn't match the tables stops the server at startup.
 
-**Upgrading a database from V2.** V3 to V5 take payee account numbers out of plain text. V4
-(`PayeeAccountBackfill`, a Java migration, since it needs the field keys) encrypts each saved
-number with the active field key, then V5 drops the plain column. Back up the database first:
-after V5 the numbers can only be read with the field keys. V4 runs in one transaction, so if it
-fails nothing is written; fix the cause and start the API again.
+**Upgrading an existing database.** Back up the database first, and stop every running copy
+of the API before the new one starts: an older version writes values the new one refuses.
+
+- **From V2:** V3 to V5 take payee account numbers out of plain text. V4
+  (`PayeeAccountBackfill`, a Java migration, since it needs the field keys) encrypts each saved
+  number with the active field key, then V5 drops the plain column. After V5 the numbers can
+  only be read with the field keys.
+- **From V5:** V6 (`PanBindingMigration`, also Java) binds every stored card number and PAN to
+  its row. It decrypts each one and encrypts it again under the active key, with the row's id
+  in the associated data, which also moves it off any retired key. Every key that ever wrote a
+  card number or PAN must still be in `NEXA_FIELD_KEYS`.
+
+**If V4 or V6 fails.** Each runs in one transaction, so none of its writes are kept. Flyway
+still records the failed version in `flyway_schema_history`, though, because MySQL can't roll
+back schema changes, and every start then stops with "Detected failed migration to version 6"
+(or 4). The first error names the table and row id that failed, never the value. Fix the cause,
+which is usually a retired key missing from `NEXA_FIELD_KEYS` (if the value itself is damaged,
+restore that row from the backup). Then, as `nexa_migrator`, delete the record and start the
+API again:
+
+```sql
+DELETE FROM flyway_schema_history WHERE version = '6' AND success = 0;
+```
 
 ## Staff accounts
 
@@ -267,9 +285,10 @@ In short (API.md has the details each client must follow):
     stack traces or internal messages.
   - **Rate limits:** applied per IP, per email and per user.
 - **Data at rest:** PAN, card numbers and payee account numbers are encrypted with AES-256-GCM
-  under a rotatable keyring; a payee's number is also bound to its row, and its duplicate check
-  uses a keyed hash per customer. CVVs are derived, never stored. Passwords, MPINs, codes and tokens are stored only as
-  hashes.
+  under a rotatable keyring. Each value is bound to its row: the associated data holds the
+  column and row id, so a value copied onto another customer's row doesn't decrypt there, and
+  the read fails instead. A payee's duplicate check uses a keyed hash per customer. CVVs are
+  derived, never stored. Passwords, MPINs, codes and tokens are stored only as hashes.
 - **Audit:** every sign-in, security change, money move and staff action is written to
   `audit_log`, which the API's database user can't change or delete.
 
@@ -287,19 +306,12 @@ matter for your deployment.
 2. **Lockout as denial of service.** Anyone who knows a customer's email can keep their account
    locked by failing sign-ins every 15 minutes. That is the price of a lockout. Watch for it in
    the audit log (`AUTH_LOGIN_LOCKED`) and rate-limit by IP at the edge.
-3. **PAN and card numbers aren't bound to their row.**
-   - **What:** for these two, the AES-GCM additional data holds only the key id. Payee account
-     numbers are bound to their payee's id.
-   - **Effect:** someone with write access to the database could swap one customer's encrypted
-     PAN or card number for another's without detection.
-   - **To fix:** bind them the same way the next time they are re-encrypted (at a key rotation,
-     say), as V4 did for payees. `CryptoService` already takes the context.
-4. **`nexa_app` can insert into `user_roles`.** Registration and the admin bootstrap need this
+3. **`nexa_app` can insert into `user_roles`.** Registration and the admin bootstrap need this
    right. If the running API were fully taken over, it could grant itself a role. Watch the
    table, or move registration's role insert behind a database procedure.
-5. **SUPPORT can revoke sessions without confirming a password.** Locking and unlocking need the
+4. **SUPPORT can revoke sessions without confirming a password.** Locking and unlocking need the
    admin's password and a reason; revoking sessions needs neither, because it only signs a
    customer out. It is audited.
-6. **No step-up on adding a payee or biller.** Adding one needs only a signed-in session. Money
+5. **No step-up on adding a payee or biller.** Adding one needs only a signed-in session. Money
    to a new payee or biller is held by the new-recipient limit instead, and every payment still
    needs the MPIN.

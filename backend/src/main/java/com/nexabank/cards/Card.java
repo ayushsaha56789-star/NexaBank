@@ -4,9 +4,7 @@ import com.nexabank.cards.CardRules.Controls;
 import com.nexabank.common.AssignedIdEntity;
 import com.nexabank.common.Ids;
 import com.nexabank.common.Money;
-import com.nexabank.security.EncryptedStringConverter;
 import jakarta.persistence.Column;
-import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
@@ -16,9 +14,10 @@ import java.time.Instant;
 import java.util.Objects;
 
 /**
- * A customer's card. The full number is stored encrypted and never leaves the server except
- * through the reveal endpoint; the CVV is not stored at all but derived from the number and
- * expiry. Kind, network, theme and status hold the app's own values ("credit", "visa", ...).
+ * A customer's card. The full number is held only encrypted and bound to this card (see
+ * {@link CardPans}); it never leaves the server except through the reveal endpoint. The CVV is
+ * not stored at all but derived from the number and expiry. Kind, network, theme and status hold
+ * the app's own values ("credit", "visa", ...).
  */
 @Entity
 @Table(name = "cards")
@@ -43,9 +42,8 @@ public class Card extends AssignedIdEntity {
     @Column(name = "network")
     private String network;
 
-    @Convert(converter = EncryptedStringConverter.class)
-    @Column(name = "pan_enc")
-    private String pan;
+    @Column(name = "pan_enc", nullable = false)
+    private String panEncrypted;
 
     @Column(name = "last4")
     private String last4;
@@ -117,17 +115,23 @@ public class Card extends AssignedIdEntity {
     protected Card() {
     }
 
-    /** A new, active card with nothing spent on it. The last four digits come from the number. */
-    public Card(String userId, String kind, String name, String network, String pan, String holder, String expiry,
-            String theme, BigDecimal creditLimit, BigDecimal dailyLimit, Controls controls, String linkedAccountId,
-            Instant now) {
-        this.id = Ids.newId(Ids.CARD);
+    /**
+     * A new, active card with nothing spent on it. {@code number} is the card number sealed for
+     * {@code id} ({@link CardPans#seal}), and gives the last four digits.
+     */
+    public Card(String id, String userId, String kind, String name, String network, CardPans.Sealed number,
+            String holder, String expiry, String theme, BigDecimal creditLimit, BigDecimal dailyLimit,
+            Controls controls, String linkedAccountId, Instant now) {
+        if (!Ids.looksLike(id, Ids.CARD)) {
+            throw new IllegalArgumentException("Not a card id");
+        }
+        this.id = id;
         this.userId = Objects.requireNonNull(userId, "userId");
         this.kind = Objects.requireNonNull(kind, "kind");
         this.name = Objects.requireNonNull(name, "name");
         this.network = Objects.requireNonNull(network, "network");
-        this.pan = Objects.requireNonNull(pan, "pan");
-        this.last4 = CardNumbers.last4(pan);
+        this.panEncrypted = number.encrypted();
+        this.last4 = number.last4();
         this.holder = Objects.requireNonNull(holder, "holder");
         this.expiry = Objects.requireNonNull(expiry, "expiry");
         this.theme = Objects.requireNonNull(theme, "theme");
@@ -181,18 +185,19 @@ public class Card extends AssignedIdEntity {
     }
 
     /**
-     * Activates a replacement in place of a blocked card: a new number and expiry (so a new CVV),
-     * unfrozen, with the app's starting controls. What is owed and the points carry over.
+     * Activates a replacement in place of a blocked card: a new number, sealed for this card's
+     * id, and expiry (so a new CVV), unfrozen, with the app's starting controls. What is owed and
+     * the points carry over.
      */
-    public void replace(String newPan, String newExpiry, Instant now) {
+    public void replace(CardPans.Sealed newNumber, String newExpiry, Instant now) {
         if (!isBlocked()) {
             throw new IllegalStateException("Only a blocked card can be replaced.");
         }
-        if (CardNumbers.last4(newPan).equals(last4)) {
+        if (newNumber.last4().equals(last4)) {
             throw new IllegalArgumentException("A replacement needs new last four digits.");
         }
-        this.pan = newPan;
-        this.last4 = CardNumbers.last4(newPan);
+        this.panEncrypted = newNumber.encrypted();
+        this.last4 = newNumber.last4();
         this.expiry = Objects.requireNonNull(newExpiry, "newExpiry");
         this.status = ACTIVE;
         this.blockedReason = null;
@@ -271,9 +276,9 @@ public class Card extends AssignedIdEntity {
         return network;
     }
 
-    /** The full card number. Only the reveal endpoint may send it to the customer. */
-    public String getPan() {
-        return pan;
+    /** The sealed card number; {@link CardPans#reveal} decrypts it. */
+    String getPanEncrypted() {
+        return panEncrypted;
     }
 
     public String getLast4() {

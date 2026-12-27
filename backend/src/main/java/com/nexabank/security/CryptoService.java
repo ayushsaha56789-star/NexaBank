@@ -10,6 +10,7 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 
 import javax.crypto.Cipher;
 import javax.crypto.Mac;
@@ -26,12 +27,11 @@ import com.nexabank.config.NexaProperties;
  *
  * <ul>
  *   <li>Field encryption (PAN, card numbers, payee account numbers): AES-256-GCM with a random
- *       96-bit IV and the key id as associated data. Stored as
- *       {@code <keyId>:<base64(iv || ciphertext || tag)>}. The keyring holds old keys for
- *       decryption, so keys can be rotated without a data migration. The {@code context}
- *       variants also bind the value to where it is stored (for example the row's id), so a
- *       ciphertext copied into another row or column fails to decrypt instead of reading as
- *       that row's value.
+ *       96-bit IV. Stored as {@code <keyId>:<base64(iv || ciphertext || tag)>}. The associated
+ *       data is the key id and a context naming where the value is stored (column and row id),
+ *       so a ciphertext copied into another row or column fails to decrypt instead of reading as
+ *       that row's value. The keyring holds old keys for decryption, so keys can be rotated
+ *       without a data migration.
  *   <li>Keyed hashes (OTPs, MPIN pepper, lookups): HMAC-SHA256 under a server key, with a domain
  *       label so a hash made for one purpose is never valid for another.
  *   <li>Token digests (refresh and step-up tokens): SHA-256 of a 256-bit random value. The input
@@ -67,12 +67,12 @@ public class CryptoService {
 
     // ---- field encryption ---------------------------------------------------------------------
 
-    public String encrypt(String plaintext) {
-        return encrypt(plaintext, null);
-    }
-
-    /** Encrypts {@code plaintext} for one place only; {@link #decrypt(String, String)} needs the same context. */
+    /**
+     * Encrypts {@code plaintext} for one place only, such as {@code "cards.pan_enc:" + cardId};
+     * {@link #decrypt(String, String)} needs the same context.
+     */
     public String encrypt(String plaintext, String context) {
+        Objects.requireNonNull(context, "context");
         if (plaintext == null) {
             return null;
         }
@@ -90,12 +90,21 @@ public class CryptoService {
         }
     }
 
-    public String decrypt(String stored) {
-        return decrypt(stored, null);
-    }
-
     /** Decrypts a value made by {@link #encrypt(String, String)} with the same context. */
     public String decrypt(String stored, String context) {
+        return open(stored, Objects.requireNonNull(context, "context"));
+    }
+
+    /**
+     * Decrypts a value stored before schema version 6, when PAN and card numbers were encrypted
+     * with the key id alone as associated data. Only the V6 migration reads that format; a value
+     * made by {@link #encrypt(String, String)} doesn't decrypt here.
+     */
+    public String decryptUnbound(String stored) {
+        return open(stored, null);
+    }
+
+    private String open(String stored, String context) {
         if (stored == null) {
             return null;
         }
@@ -119,11 +128,14 @@ public class CryptoService {
             byte[] pt = cipher.doFinal(in, IV_BYTES, in.length - IV_BYTES);
             return new String(pt, StandardCharsets.UTF_8);
         } catch (GeneralSecurityException | IllegalArgumentException e) {
-            throw new IllegalStateException("Field decryption failed", e);
+            // The context names the row (never the value): a bound value that fails here was changed
+            // outside the API, copied from another row, or is under a key the keyring lacks.
+            throw new IllegalStateException(
+                    "Field decryption failed" + (context == null ? "" : " for " + context), e);
         }
     }
 
-    /** The key id alone (the original format, kept for stored PAN and card numbers), or key id, NUL, context. */
+    /** Key id, NUL, context; or the key id alone, as values were stored before V6. */
     private static byte[] aad(String keyId, String context) {
         String aad = context == null ? keyId : keyId + "\u0000" + context;
         return aad.getBytes(StandardCharsets.UTF_8);

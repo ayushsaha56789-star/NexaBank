@@ -178,7 +178,7 @@ class CardPaymentServiceTest {
         assertEquals("CARD_AMOUNT", over.code());
         assertEquals("You only owe " + Money.format(new BigDecimal("42000")) + ".", over.getMessage());
 
-        Card debit = new Card(USER, "debit", "Classic debit", "rupay", CardNumbers.newPan("rupay", "8812", new Random(2)),
+        Card debit = CardFixtures.card(USER, "debit", "Classic debit", "rupay", CardNumbers.newPan("rupay", "8812", new Random(2)),
                 "AARAV SHARMA", "11/29", "ocean", new BigDecimal("100000"), new BigDecimal("50000"),
                 new Controls(true, false, true, true), FROM, NOW);
         lockable(debit);

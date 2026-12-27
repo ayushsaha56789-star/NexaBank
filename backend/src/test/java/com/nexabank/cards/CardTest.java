@@ -21,11 +21,15 @@ class CardTest {
     private final SplittableRandom random = new SplittableRandom(5);
 
     private Card credit() {
-        Card c = new Card("usr_aaaaaaaaaaaaaaaaaaaa", "credit", "NexaOne Metal", "visa",
+        Card c = CardFixtures.card("usr_aaaaaaaaaaaaaaaaaaaa", "credit", "NexaOne Metal", "visa",
                 CardNumbers.newPan("visa", "4417", random), "AARAV SHARMA", "08/30", "obsidian",
                 new BigDecimal("500000"), new BigDecimal("200000"), new Controls(true, false, true, true), null, ISSUED);
         c.seedStatement(new BigDecimal("68420.50"), 24580, ISSUED, new BigDecimal("3421"));
         return c;
+    }
+
+    private static CardPans.Sealed seal(Card c, String pan) {
+        return CardFixtures.PANS.seal(c.getId(), pan);
     }
 
     @Test
@@ -60,19 +64,19 @@ class CardTest {
     @Test
     void aReplacementGetsANewNumberAndStartsAfresh() {
         Card c = credit();
-        assertThrows(IllegalStateException.class, () -> c.replace(CardNumbers.newPan("visa", "1111", random), "12/31", LATER));
+        assertThrows(IllegalStateException.class, () -> c.replace(seal(c, CardNumbers.newPan("visa", "1111", random)), "12/31", LATER));
         c.block("Stolen", LATER);
-        String oldPan = c.getPan();
-        assertThrows(IllegalArgumentException.class, () -> c.replace(CardNumbers.newPan("visa", "4417", random), "12/31", LATER));
+        String oldPan = CardFixtures.pan(c);
+        assertThrows(IllegalArgumentException.class, () -> c.replace(seal(c, CardNumbers.newPan("visa", "4417", random)), "12/31", LATER));
 
         String pan = CardNumbers.newPan("visa", CardNumbers.newLast4(random, "4417"), random);
-        c.replace(pan, "12/31", LATER);
+        c.replace(seal(c, pan), "12/31", LATER);
         assertFalse(c.isBlocked());
         assertFalse(c.isFrozen());
         assertNull(c.getBlockedReason());
         assertNull(c.getBlockedOn());
-        assertEquals(pan, c.getPan());
-        assertFalse(oldPan.equals(c.getPan()));
+        assertEquals(pan, CardFixtures.pan(c));
+        assertFalse(oldPan.equals(CardFixtures.pan(c)));
         assertEquals(CardNumbers.last4(pan), c.getLast4());
         assertEquals("12/31", c.getExpiry());
         assertEquals(CardRules.controlsAfterReplace("credit"), c.controls());
@@ -92,7 +96,7 @@ class CardTest {
         assertEquals(0, c.getRewardPoints());
         assertEquals(new BigDecimal("61275.50"), c.getUsed());
 
-        Card debit = new Card("usr_aaaaaaaaaaaaaaaaaaaa", "debit", "Debit", "rupay", CardNumbers.newPan("rupay", "8023", random),
+        Card debit = CardFixtures.card("usr_aaaaaaaaaaaaaaaaaaaa", "debit", "Debit", "rupay", CardNumbers.newPan("rupay", "8023", random),
                 "AARAV SHARMA", "11/29", "aurora", BigDecimal.ZERO, new BigDecimal("100000"), Controls.NONE, null, ISSUED);
         debit.applyPayment(new CardRules.Payment(BigDecimal.ZERO, BigDecimal.ZERO), LATER);
         assertNull(debit.getMinDue(), "a card without a minimum due keeps none");
@@ -106,11 +110,11 @@ class CardTest {
         assertEquals("4417", v.last4());
         assertEquals(c.getCreditLimit(), v.limit());
         assertEquals(c.controls(), v.controls());
-        assertFalse(v.toString().contains(c.getPan()));
+        assertFalse(v.toString().contains(CardFixtures.pan(c)));
         assertTrue(Arrays.stream(CardView.class.getRecordComponents()).noneMatch(rc -> rc.getName().equals("number")));
 
-        CardSecretsView secrets = new CardSecretsView(c.getPan(), "849", "08/30");
-        assertFalse(secrets.toString().contains(c.getPan()));
+        CardSecretsView secrets = new CardSecretsView(CardFixtures.pan(c), "849", "08/30");
+        assertFalse(secrets.toString().contains(CardFixtures.pan(c)));
         assertFalse(secrets.toString().contains("849"));
     }
 }

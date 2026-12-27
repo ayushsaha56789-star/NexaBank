@@ -11,6 +11,7 @@ import com.nexabank.bills.Biller;
 import com.nexabank.bills.BillerRepository;
 import com.nexabank.bills.BillerSeedContributor;
 import com.nexabank.cards.Card;
+import com.nexabank.cards.CardFixtures;
 import com.nexabank.cards.CardNumbers;
 import com.nexabank.cards.CardRepository;
 import com.nexabank.cards.CardRules;
@@ -54,7 +55,7 @@ class DemoContributorsTest {
     void cardsAreIssuedAsTheDatasetHasThem() {
         CardRepository repo = mock(CardRepository.class);
         List<Card> saved = capture(repo);
-        CardSeedContributor contributor = new CardSeedContributor(repo);
+        CardSeedContributor contributor = new CardSeedContributor(repo, CardFixtures.PANS);
         assertEquals(100, contributor.order());
         contributor.seed(ctx);
 
@@ -64,10 +65,10 @@ class DemoContributorsTest {
             Card c = saved.get(i);
             SeedCard s = dataset.cards().get(i);
             assertEquals(USER, c.getUserId());
-            assertTrue(CardNumbers.isLuhnValid(c.getPan()), c.getPan());
-            assertEquals(s.network(), CardNumbers.networkOf(c.getPan()));
+            assertTrue(CardNumbers.isLuhnValid(CardFixtures.pan(c)), CardFixtures.pan(c));
+            assertEquals(s.network(), CardNumbers.networkOf(CardFixtures.pan(c)));
             assertEquals(s.last4(), c.getLast4());
-            assertTrue(pans.add(c.getPan()));
+            assertTrue(pans.add(CardFixtures.pan(c)));
             assertTrue(Set.of("credit", "debit", "virtual").contains(c.getKind()));
             assertTrue(Set.of("aurora", "obsidian", "mint").contains(c.getTheme()));
             assertTrue(c.getExpiry().matches("(0[1-9]|1[0-2])/\\d\\d"), c.getExpiry());
@@ -151,7 +152,7 @@ class DemoContributorsTest {
         List<DemoSeedContributor> all = new ArrayList<>(List.of(
                 new NotificationSeedContributor(mock(NotificationRepository.class)),
                 new GoalSeedContributor(mock(SavingsGoalRepository.class)),
-                new CardSeedContributor(mock(CardRepository.class)),
+                new CardSeedContributor(mock(CardRepository.class), CardFixtures.PANS),
                 new BillerSeedContributor(mock(BillerRepository.class))));
         all.sort(Comparator.comparingInt(DemoSeedContributor::order));
         assertEquals(List.of(100, 200, 300, 900), all.stream().map(DemoSeedContributor::order).toList());

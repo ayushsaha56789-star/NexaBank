@@ -19,8 +19,9 @@ import org.springframework.stereotype.Component;
  * <p>A Java migration because it needs the field keys. Spring Boot hands Flyway every
  * {@link JavaMigration} bean, so this one must not depend on JPA, which starts after Flyway. It
  * lives outside {@code db.migration} so that Flyway's own classpath scan doesn't find it a second
- * time. It runs in Flyway's transaction: if it fails, nothing is written and the next start runs
- * it again.
+ * time. It runs in Flyway's transaction: if it fails, none of its writes are kept, but on MySQL
+ * Flyway still records the failure, and every start refuses to run until that record is deleted
+ * (see the README's upgrade notes).
  */
 @Component
 public class PayeeAccountBackfill implements JavaMigration {

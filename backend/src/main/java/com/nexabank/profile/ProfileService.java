@@ -69,7 +69,8 @@ public class ProfileService {
     }
 
     private UserProfileView view(User user, CustomerProfile p) {
-        String pan = p.getPanEncrypted() == null ? null : Masking.pan(crypto.decrypt(p.getPanEncrypted()));
+        String pan = p.getPanEncrypted() == null ? null
+                : Masking.pan(crypto.decrypt(p.getPanEncrypted(), CustomerProfile.panContext(p.getUserId())));
         return new UserProfileView(user.getId(), p.getCustomerId(), user.getFirstName(), user.getLastName(),
                 user.getEmail(), Masking.phone(user.getPhone()), p.getDob(), pan, p.getAddress(), p.getCity(),
                 p.getUpiHandle(), p.getKycStatus(), p.getMemberSince(), p.getTier());
@@ -156,7 +157,7 @@ public class ProfileService {
             if (!PAN.matcher(p).matches()) {
                 throw new IllegalArgumentException("Not a PAN");
             }
-            panEnc = crypto.encrypt(p);
+            panEnc = crypto.encrypt(p, CustomerProfile.panContext(userId));
         }
         CustomerProfile profile = new CustomerProfile(userId, newCustomerId(), dob, panEnc,
                 Text.fit(address, ADDRESS_MAX), Text.fit(city, CITY_MAX), freeUpiHandle(preferredUpi), kycStatus,

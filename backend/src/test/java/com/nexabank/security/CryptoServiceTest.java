@@ -31,12 +31,22 @@ class CryptoServiceTest {
     void aValueBoundToOneContextDoesNotDecryptInAnother() {
         String stored = crypto.encrypt("50100234567890", "payees.account_enc:pay_1");
 
-        // Copied onto another row, or read where no context is used.
+        // Copied onto another row, or read as a value from before V6.
+        // The error names the row it was read for, so the log points at it, but never the value.
         assertThatThrownBy(() -> crypto.decrypt(stored, "payees.account_enc:pay_2"))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("payees.account_enc:pay_2")
+                .hasMessageNotContaining(stored).hasMessageNotContaining("50100234567890");
+        assertThatThrownBy(() -> crypto.decryptUnbound(stored)).isInstanceOf(IllegalStateException.class);
+        // And a value from before V6 doesn't pass as a bound one.
+        assertThatThrownBy(() -> crypto.decrypt(TestCrypto.encryptUnbound("50100234567890"), "payees.account_enc:pay_1"))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> crypto.decrypt(stored)).isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> crypto.decrypt(crypto.encrypt("50100234567890"), "payees.account_enc:pay_1"))
-                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void aContextIsRequired() {
+        assertThatThrownBy(() -> crypto.encrypt("50100234567890", null)).isInstanceOf(NullPointerException.class);
+        String stored = crypto.encrypt("50100234567890", "payees.account_enc:pay_1");
+        assertThatThrownBy(() -> crypto.decrypt(stored, null)).isInstanceOf(NullPointerException.class);
     }
 
     @Test
@@ -44,14 +54,14 @@ class CryptoServiceTest {
         String empty = crypto.encrypt("ABCDE1234F", "");
 
         assertThat(crypto.decrypt(empty, "")).isEqualTo("ABCDE1234F");
-        assertThatThrownBy(() -> crypto.decrypt(empty)).isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> crypto.decrypt(crypto.encrypt("ABCDE1234F"), ""))
+        assertThatThrownBy(() -> crypto.decryptUnbound(empty)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> crypto.decrypt(TestCrypto.encryptUnbound("ABCDE1234F"), ""))
                 .isInstanceOf(IllegalStateException.class);
     }
 
     @Test
-    void valuesWrittenBeforeContextsExistedStillDecrypt() throws Exception {
-        // The original format: AES-GCM with the key id alone as additional data (PAN, card numbers).
+    void valuesWrittenBeforeV6DecryptOnlyAsUnbound() throws Exception {
+        // The original format, which V6 re-encrypts: AES-GCM with the key id alone as additional data.
         byte[] iv = new byte[12];
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(Base64.getDecoder().decode(TestCrypto.key("field t1")), "AES"),
@@ -60,8 +70,8 @@ class CryptoServiceTest {
         byte[] ct = cipher.doFinal("ABCDE1234F".getBytes(StandardCharsets.UTF_8));
         String legacy = "t1:" + Base64.getEncoder().encodeToString(ByteBuffer.allocate(12 + ct.length).put(iv).put(ct).array());
 
-        assertThat(crypto.decrypt(legacy)).isEqualTo("ABCDE1234F");
-        assertThat(crypto.decrypt(crypto.encrypt("ABCDE1234F"))).isEqualTo("ABCDE1234F");
+        assertThat(crypto.decryptUnbound(legacy)).isEqualTo("ABCDE1234F");
+        assertThat(crypto.decryptUnbound(TestCrypto.encryptUnbound("ABCDE1234F"))).isEqualTo("ABCDE1234F");
     }
 
     @Test

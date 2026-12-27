@@ -46,8 +46,8 @@ class CardServiceTest {
     private final AuditService audit = mock(AuditService.class);
     private final List<Object> published = new ArrayList<>();
     private final ApplicationEventPublisher events = published::add;
-    private final CardService service = new CardService(repo, crypto, audit, events, Clock.fixed(NOW, ZoneOffset.UTC),
-            new Random(7));
+    private final CardService service = new CardService(repo, CardFixtures.PANS, crypto, audit, events,
+            Clock.fixed(NOW, ZoneOffset.UTC), new Random(7));
 
     /** For a change that makes the card safer, or is refused first: the PIN must not be asked for. */
     private static final Runnable NO_STEP_UP = () -> {
@@ -63,10 +63,10 @@ class CardServiceTest {
     @BeforeEach
     void cards() {
         Random r = new Random(1);
-        credit = new Card(USER, "credit", "NexaOne Metal", "visa", CardNumbers.newPan("visa", "4417", r), "AARAV SHARMA",
+        credit = CardFixtures.card(USER, "credit", "NexaOne Metal", "visa", CardNumbers.newPan("visa", "4417", r), "AARAV SHARMA",
                 "08/30", "obsidian", new BigDecimal("500000"), new BigDecimal("200000"), new Controls(true, false, true, false),
                 null, NOW.minusSeconds(60));
-        virtual = new Card(USER, "virtual", "Shopping card", "rupay", CardNumbers.newPan("rupay", "1290", r), "AARAV SHARMA",
+        virtual = CardFixtures.card(USER, "virtual", "Shopping card", "rupay", CardNumbers.newPan("rupay", "1290", r), "AARAV SHARMA",
                 "03/29", "mint", new BigDecimal("25000"), new BigDecimal("25000"), new Controls(true, false, false, false),
                 null, NOW.minusSeconds(60));
         when(repo.lockByIdAndUserId(eq(credit.getId()), eq(USER))).thenReturn(Optional.of(credit));
@@ -176,14 +176,14 @@ class CardServiceTest {
 
     @Test
     void revealGivesTheNumberAndDerivedCvvButAuditsOnlyTheLastFour() {
-        when(crypto.cvv(credit.getPan(), "08/30")).thenReturn("123");
+        when(crypto.cvv(CardFixtures.pan(credit), "08/30")).thenReturn("123");
         CardSecretsView s = service.reveal(USER, credit.getId());
-        assertEquals(credit.getPan(), s.number());
+        assertEquals(CardFixtures.pan(credit), s.number());
         assertEquals("123", s.cvv());
         assertEquals("08/30", s.expiry());
         verify(audit).record(eq(AuditActions.CARD_REVEAL), eq(AuditService.SUCCESS), eq(USER),
                 eq("card " + credit.getId() + " ••4417"));
-        assertFalse(s.toString().contains(credit.getPan()));
+        assertFalse(s.toString().contains(CardFixtures.pan(credit)));
     }
 
     @Test
@@ -205,13 +205,13 @@ class CardServiceTest {
         assertEquals(422, assertThrows(ApiException.class, () -> service.block(USER, credit.getId(), "Lost")).status().value());
         assertEquals(422, assertThrows(ApiException.class, () -> service.reveal(USER, credit.getId())).status().value());
 
-        String oldPan = credit.getPan();
+        String oldPan = CardFixtures.pan(credit);
         CardView fresh = service.replace(USER, credit.getId());
         assertEquals("active", fresh.status());
         assertNotEquals("4417", fresh.last4());
-        assertNotEquals(oldPan, credit.getPan());
-        assertTrue(CardNumbers.isLuhnValid(credit.getPan()));
-        assertEquals("visa", CardNumbers.networkOf(credit.getPan()));
+        assertNotEquals(oldPan, CardFixtures.pan(credit));
+        assertTrue(CardNumbers.isLuhnValid(CardFixtures.pan(credit)));
+        assertEquals("visa", CardNumbers.networkOf(CardFixtures.pan(credit)));
         assertEquals("07/31", fresh.expiry(), "issued on 1 Jul 2026 in India");
         assertEquals(CardRules.controlsAfterReplace("credit"), fresh.controls());
         assertEquals(CardView.MASKED_CVV, fresh.cvv());

@@ -19,6 +19,7 @@ import com.nexabank.audit.AuditService;
 import com.nexabank.bills.BillerService.BillerEdit;
 import com.nexabank.bills.BillerService.NewBiller;
 import com.nexabank.cards.Card;
+import com.nexabank.cards.CardFixtures;
 import com.nexabank.cards.CardNumbers;
 import com.nexabank.cards.CardRepository;
 import com.nexabank.cards.CardRules.Controls;
@@ -130,7 +131,7 @@ class BillerServiceTest {
         order.verify(repo).countAddedSince(eq(USER), any());
 
         // The customer's own card is not someone new to pay.
-        Card card = new Card(USER, "credit", "NexaOne Metal", "visa", CardNumbers.newPan("visa", "4417", new Random(3)),
+        Card card = CardFixtures.card(USER, "credit", "NexaOne Metal", "visa", CardNumbers.newPan("visa", "4417", new Random(3)),
                 "AARAV SHARMA", "08/30", "obsidian", new BigDecimal("500000"), new BigDecimal("200000"), Controls.NONE, null, NOW);
         when(cards.lockCreditCardsEndingIn(USER, "4417")).thenReturn(List.of(card));
         assertEquals("credit-card", service.add(USER, new NewBiller("credit-card", "NexaOne Metal", "4417", null, false)).category());
@@ -138,7 +139,7 @@ class BillerServiceTest {
 
     @Test
     void aBillerForTheCustomersOwnCardShowsThatCardsBill() {
-        Card card = new Card(USER, "credit", "NexaOne Metal", "visa", CardNumbers.newPan("visa", "4417", new Random(3)),
+        Card card = CardFixtures.card(USER, "credit", "NexaOne Metal", "visa", CardNumbers.newPan("visa", "4417", new Random(3)),
                 "AARAV SHARMA", "08/30", "obsidian", new BigDecimal("500000"), new BigDecimal("200000"), Controls.NONE, null, NOW);
         when(cards.lockCreditCardsEndingIn(USER, "4417")).thenReturn(List.of(card));
         BillerView v = service.add(USER, new NewBiller("credit-card", "NexaOne Metal", "4417", null, true));

@@ -38,6 +38,7 @@ public class CardService {
     private static final ZoneId ZONE = ZoneId.of("Asia/Kolkata");
 
     private final CardRepository cards;
+    private final CardPans pans;
     private final CryptoService crypto;
     private final AuditService audit;
     private final ApplicationEventPublisher events;
@@ -45,14 +46,15 @@ public class CardService {
     private final RandomGenerator random;
 
     @Autowired
-    public CardService(CardRepository cards, CryptoService crypto, AuditService audit, ApplicationEventPublisher events,
-            Clock clock) {
-        this(cards, crypto, audit, events, clock, new SecureRandom());
+    public CardService(CardRepository cards, CardPans pans, CryptoService crypto, AuditService audit,
+            ApplicationEventPublisher events, Clock clock) {
+        this(cards, pans, crypto, audit, events, clock, new SecureRandom());
     }
 
-    CardService(CardRepository cards, CryptoService crypto, AuditService audit, ApplicationEventPublisher events,
-            Clock clock, RandomGenerator random) {
+    CardService(CardRepository cards, CardPans pans, CryptoService crypto, AuditService audit,
+            ApplicationEventPublisher events, Clock clock, RandomGenerator random) {
         this.cards = cards;
+        this.pans = pans;
         this.crypto = crypto;
         this.audit = audit;
         this.events = events;
@@ -140,7 +142,8 @@ public class CardService {
             throw ApiException.rule("CARD_BLOCKED", m);
         });
         audit.record(AuditActions.CARD_REVEAL, AuditService.SUCCESS, userId, subject(card));
-        return new CardSecretsView(card.getPan(), crypto.cvv(card.getPan(), card.getExpiry()), card.getExpiry());
+        String pan = pans.reveal(card);
+        return new CardSecretsView(pan, crypto.cvv(pan, card.getExpiry()), card.getExpiry());
     }
 
     /**
@@ -180,7 +183,7 @@ public class CardService {
         Instant now = clock.instant();
         String oldLast4 = card.getLast4();
         String pan = CardNumbers.newPan(card.getNetwork(), CardNumbers.newLast4(random, oldLast4), random);
-        card.replace(pan, CardNumbers.expiry(LocalDate.ofInstant(now, ZONE)), now);
+        card.replace(pans.seal(card.getId(), pan), CardNumbers.expiry(LocalDate.ofInstant(now, ZONE)), now);
         audit.record(AuditActions.CARD_REPLACE, AuditService.SUCCESS, userId, subject(card) + ", replaces ••" + oldLast4);
         publish(CardAlerts.replaced(card, oldLast4));
         return CardView.of(card);

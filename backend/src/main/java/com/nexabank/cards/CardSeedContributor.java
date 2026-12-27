@@ -1,6 +1,7 @@
 package com.nexabank.cards;
 
 import com.nexabank.cards.CardRules.Controls;
+import com.nexabank.common.Ids;
 import com.nexabank.seed.DemoSeedContributor;
 import com.nexabank.seed.SeedCard;
 import com.nexabank.seed.SeedContext;
@@ -19,10 +20,12 @@ import org.springframework.stereotype.Component;
 public class CardSeedContributor implements DemoSeedContributor {
 
     private final CardRepository cards;
+    private final CardPans pans;
     private final RandomGenerator random = new SecureRandom();
 
-    public CardSeedContributor(CardRepository cards) {
+    public CardSeedContributor(CardRepository cards, CardPans pans) {
         this.cards = cards;
+        this.pans = pans;
     }
 
     @Override
@@ -38,9 +41,11 @@ public class CardSeedContributor implements DemoSeedContributor {
             SeedCard s = seeds.get(i);
             // One millisecond apart, so listing by issue time keeps the dataset's order.
             Instant issued = now.minusMillis(seeds.size() - i);
-            Card card = new Card(ctx.userId(), s.kind(), s.name(), s.network(),
-                    CardNumbers.newPan(s.network(), s.last4(), random), s.holder(), s.expiry(), s.theme(), s.limit(),
-                    s.dailyLimit(), new Controls(s.online(), s.international(), s.contactless(), s.atm()),
+            String id = Ids.newId(Ids.CARD);
+            Card card = new Card(id, ctx.userId(), s.kind(), s.name(), s.network(),
+                    pans.seal(id, CardNumbers.newPan(s.network(), s.last4(), random)), s.holder(), s.expiry(),
+                    s.theme(), s.limit(), s.dailyLimit(),
+                    new Controls(s.online(), s.international(), s.contactless(), s.atm()),
                     ctx.accountIdOrNull(s.linkedAccountKey()), issued);
             card.seedStatement(s.used(), s.rewardPoints(), s.dueDate(), s.minDue());
             if (s.frozen()) {
