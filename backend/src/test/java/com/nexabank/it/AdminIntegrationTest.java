@@ -2,6 +2,8 @@ package com.nexabank.it;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -82,6 +84,33 @@ class AdminIntegrationTest extends IntegrationTestBase {
         assertThat(percent.json().size()).as("%%%% matches only a literal %%%%").isZero();
         Res underscore = api.get("/admin/users?q=e_a").as(admin).send();
         assertThat(underscore.json().size()).as("_ matches only a literal _: %s", underscore).isZero();
+    }
+
+    @Test
+    void emailAndPhoneMatchOnlyWholeWhileNamesMatchInPart() {
+        Session admin = newStaff(Role.ADMIN);
+        Session c = newCustomer();
+        Map<String, Object> u = jdbc.sql("SELECT phone, first_name, last_name FROM users WHERE id = :id")
+                .param("id", c.userId()).query().singleRow();
+        String phone = (String) u.get("phone"); // "+91 98765 43210"
+        String digits = phone.substring(4).replace(" ", "");
+        String local = c.email().substring(0, c.email().indexOf('@'));
+
+        for (String whole : List.of(c.email(), "  " + c.email().toUpperCase() + " ", phone, digits, "0" + digits,
+                "+91-" + digits, u.get("first_name") + " " + u.get("last_name"))) {
+            assertThat(find(admin, whole)).as("q=%s", whole).contains(c.userId());
+        }
+        for (String part : List.of(local, c.email().substring(1), c.email().substring(c.email().indexOf('@')),
+                digits.substring(0, 7), digits.substring(3), phone.substring(0, 9))) {
+            assertThat(find(admin, part)).as("a fragment of an email or phone finds nobody: q=%s", part)
+                    .doesNotContain(c.userId());
+        }
+
+        // The audit says what kind of search it was, never the term.
+        List<String> details = jdbc.sql("SELECT details FROM audit_log WHERE actor_user_id = :a"
+                + " AND action = 'ADMIN_USER_VIEW' ORDER BY id").param("a", admin.userId()).query(String.class).list();
+        assertThat(details).contains("search by email, 1 results", "search by phone, 1 results")
+                .noneMatch(d -> d.contains(digits.substring(5)) || d.contains(local));
     }
 
     @Test
@@ -277,6 +306,12 @@ class AdminIntegrationTest extends IntegrationTestBase {
 
     private static List<String> roles(JsonNode user) {
         return user.path("roles").values().stream().map(JsonNode::asString).toList();
+    }
+
+    private List<String> find(Session staff, String q) {
+        Res r = api.get("/admin/users?limit=50&q=" + URLEncoder.encode(q, StandardCharsets.UTF_8)).as(staff).send();
+        assertThat(r.status()).as("q=%s: %s", q, r).isEqualTo(200);
+        return ids(r.json());
     }
 
     private static List<String> ids(JsonNode rows) {

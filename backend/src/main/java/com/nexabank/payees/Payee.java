@@ -10,7 +10,10 @@ import jakarta.persistence.Table;
 
 import com.nexabank.common.AssignedIdEntity;
 
-/** A saved beneficiary. {@code createdAt} starts the cooling period of a new payee. */
+/**
+ * A saved beneficiary. {@code createdAt} starts the cooling period of a new payee. The account
+ * number is stored only encrypted, hashed and masked (see {@link PayeeAccounts}).
+ */
 @Entity
 @Table(name = "payees")
 public class Payee extends AssignedIdEntity {
@@ -29,8 +32,14 @@ public class Payee extends AssignedIdEntity {
     @Column(nullable = false, updatable = false)
     private String bank;
 
-    @Column(name = "account_number", nullable = false, updatable = false)
-    private String accountNumber;
+    @Column(name = "account_enc", nullable = false, updatable = false)
+    private String accountEncrypted;
+
+    @Column(name = "account_hash", nullable = false, updatable = false)
+    private String accountHash;
+
+    @Column(name = "account_masked", nullable = false, updatable = false)
+    private String accountMasked;
 
     @Column(nullable = false, updatable = false)
     private String ifsc;
@@ -53,14 +62,17 @@ public class Payee extends AssignedIdEntity {
     protected Payee() {
     }
 
-    public Payee(String id, String userId, String name, String nickname, String bank, String accountNumber,
+    /** {@code account} must be sealed for this {@code id} and {@code userId}. */
+    public Payee(String id, String userId, String name, String nickname, String bank, PayeeAccounts.Sealed account,
             String ifsc, String upiId, boolean favourite, Instant lastPaid, Instant now) {
         this.id = Objects.requireNonNull(id);
         this.userId = Objects.requireNonNull(userId);
         this.name = Objects.requireNonNull(name);
         this.nickname = nickname;
         this.bank = Objects.requireNonNull(bank);
-        this.accountNumber = Objects.requireNonNull(accountNumber);
+        this.accountEncrypted = account.encrypted();
+        this.accountHash = account.hash();
+        this.accountMasked = account.masked();
         this.ifsc = Objects.requireNonNull(ifsc);
         this.upiId = upiId;
         this.favourite = favourite;
@@ -101,8 +113,18 @@ public class Payee extends AssignedIdEntity {
         return bank;
     }
 
-    public String getAccountNumber() {
-        return accountNumber;
+    /** The ciphertext; {@link PayeeAccounts#reveal} turns it back into the number. */
+    public String getAccountEncrypted() {
+        return accountEncrypted;
+    }
+
+    public String getAccountHash() {
+        return accountHash;
+    }
+
+    /** The account number with all but the last four digits masked, as the app shows it. */
+    public String getAccountMasked() {
+        return accountMasked;
     }
 
     public String getIfsc() {

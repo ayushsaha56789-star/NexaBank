@@ -22,6 +22,7 @@ import com.nexabank.config.NexaProperties;
 import com.nexabank.ledger.Account;
 import com.nexabank.ledger.LedgerService;
 import com.nexabank.payees.Payee;
+import com.nexabank.payees.PayeeAccounts;
 import com.nexabank.payees.PayeeRepository;
 import com.nexabank.profile.CustomerProfile;
 import com.nexabank.profile.ProfileService;
@@ -55,17 +56,19 @@ public class CustomerSetup implements CustomerProvisioner {
     private final ProfileService profiles;
     private final LedgerService ledger;
     private final PayeeRepository payees;
+    private final PayeeAccounts payeeAccounts;
     private final UpiContactRepository upiContacts;
     private final List<DemoSeedContributor> contributors;
     private final boolean demo;
     private final Clock clock;
 
     public CustomerSetup(ProfileService profiles, LedgerService ledger, PayeeRepository payees,
-            UpiContactRepository upiContacts, List<DemoSeedContributor> contributors, NexaProperties props,
-            Clock clock) {
+            PayeeAccounts payeeAccounts, UpiContactRepository upiContacts, List<DemoSeedContributor> contributors,
+            NexaProperties props, Clock clock) {
         this.profiles = profiles;
         this.ledger = ledger;
         this.payees = payees;
+        this.payeeAccounts = payeeAccounts;
         this.upiContacts = upiContacts;
         this.contributors = contributors.stream().sorted(Comparator.comparingInt(DemoSeedContributor::order)).toList();
         this.demo = props.demo().enabled();
@@ -118,8 +121,10 @@ public class CustomerSetup implements CustomerProvisioner {
         // dated before the new-payee window; payees the customer adds are still capped.
         Instant payeesAdded = now.minus(SEEDED_PAYEE_AGE_DAYS, ChronoUnit.DAYS);
         for (SeedPayee s : data.payees()) {
-            payees.save(new Payee(Ids.newId(Ids.PAYEE), userId, s.name(), s.nickname(), s.bank(),
-                    s.accountNumber(), s.ifsc(), s.upiId(), s.favourite(), s.lastPaid(), payeesAdded));
+            String payeeId = Ids.newId(Ids.PAYEE);
+            payees.save(new Payee(payeeId, userId, s.name(), s.nickname(), s.bank(),
+                    payeeAccounts.seal(payeeId, userId, s.accountNumber()), s.ifsc(), s.upiId(), s.favourite(),
+                    s.lastPaid(), payeesAdded));
         }
         List<SeedUpiContact> contacts = data.upiContacts();
         for (int i = 0; i < contacts.size(); i++) {

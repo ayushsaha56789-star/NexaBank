@@ -25,9 +25,13 @@ import com.nexabank.config.NexaProperties;
  * The service's symmetric cryptography.
  *
  * <ul>
- *   <li>Field encryption (PAN, card numbers): AES-256-GCM with a random 96-bit IV and the key id
- *       as associated data. Stored as {@code <keyId>:<base64(iv || ciphertext || tag)>}. The
- *       keyring holds old keys for decryption, so keys can be rotated without a data migration.
+ *   <li>Field encryption (PAN, card numbers, payee account numbers): AES-256-GCM with a random
+ *       96-bit IV and the key id as associated data. Stored as
+ *       {@code <keyId>:<base64(iv || ciphertext || tag)>}. The keyring holds old keys for
+ *       decryption, so keys can be rotated without a data migration. The {@code context}
+ *       variants also bind the value to where it is stored (for example the row's id), so a
+ *       ciphertext copied into another row or column fails to decrypt instead of reading as
+ *       that row's value.
  *   <li>Keyed hashes (OTPs, MPIN pepper, lookups): HMAC-SHA256 under a server key, with a domain
  *       label so a hash made for one purpose is never valid for another.
  *   <li>Token digests (refresh and step-up tokens): SHA-256 of a 256-bit random value. The input
@@ -64,6 +68,11 @@ public class CryptoService {
     // ---- field encryption ---------------------------------------------------------------------
 
     public String encrypt(String plaintext) {
+        return encrypt(plaintext, null);
+    }
+
+    /** Encrypts {@code plaintext} for one place only; {@link #decrypt(String, String)} needs the same context. */
+    public String encrypt(String plaintext, String context) {
         if (plaintext == null) {
             return null;
         }
@@ -72,7 +81,7 @@ public class CryptoService {
             random.nextBytes(iv);
             Cipher cipher = Cipher.getInstance(AES);
             cipher.init(Cipher.ENCRYPT_MODE, fieldKeys.get(activeKeyId), new GCMParameterSpec(TAG_BITS, iv));
-            cipher.updateAAD(activeKeyId.getBytes(StandardCharsets.US_ASCII));
+            cipher.updateAAD(aad(activeKeyId, context));
             byte[] ct = cipher.doFinal(plaintext.getBytes(StandardCharsets.UTF_8));
             byte[] out = ByteBuffer.allocate(iv.length + ct.length).put(iv).put(ct).array();
             return activeKeyId + ":" + Base64.getEncoder().encodeToString(out);
@@ -82,6 +91,11 @@ public class CryptoService {
     }
 
     public String decrypt(String stored) {
+        return decrypt(stored, null);
+    }
+
+    /** Decrypts a value made by {@link #encrypt(String, String)} with the same context. */
+    public String decrypt(String stored, String context) {
         if (stored == null) {
             return null;
         }
@@ -101,12 +115,18 @@ public class CryptoService {
             }
             Cipher cipher = Cipher.getInstance(AES);
             cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(TAG_BITS, in, 0, IV_BYTES));
-            cipher.updateAAD(keyId.getBytes(StandardCharsets.US_ASCII));
+            cipher.updateAAD(aad(keyId, context));
             byte[] pt = cipher.doFinal(in, IV_BYTES, in.length - IV_BYTES);
             return new String(pt, StandardCharsets.UTF_8);
         } catch (GeneralSecurityException | IllegalArgumentException e) {
             throw new IllegalStateException("Field decryption failed", e);
         }
+    }
+
+    /** The key id alone (the original format, kept for stored PAN and card numbers), or key id, NUL, context. */
+    private static byte[] aad(String keyId, String context) {
+        String aad = context == null ? keyId : keyId + "\u0000" + context;
+        return aad.getBytes(StandardCharsets.UTF_8);
     }
 
     /** True if {@code stored} was encrypted under a key other than the active one. */

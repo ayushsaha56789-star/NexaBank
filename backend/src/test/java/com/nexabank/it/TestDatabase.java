@@ -55,6 +55,18 @@ final class TestDatabase {
         return target;
     }
 
+    /**
+     * One more empty database on the same server, with no schema and dropped like the main one:
+     * for a test that runs the migrations itself.
+     */
+    static Target another() {
+        Target main = get().orElseThrow(() -> new IllegalStateException("No MySQL: " + unavailableReason));
+        int q = main.url().indexOf('?');
+        String path = q < 0 ? main.url() : main.url().substring(0, q);
+        String params = q < 0 ? "" : main.url().substring(q);
+        return createOnServer(path.substring(0, path.lastIndexOf('/')) + "/" + params, main.user(), main.password());
+    }
+
     private static Optional<Target> resolve() {
         String serverUrl = System.getenv(URL_ENV);
         if (serverUrl != null && !serverUrl.isBlank()) {

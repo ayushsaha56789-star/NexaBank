@@ -19,7 +19,6 @@ import com.nexabank.audit.AuditService;
 import com.nexabank.common.ApiException;
 import com.nexabank.common.CustomerAlert;
 import com.nexabank.common.Ids;
-import com.nexabank.common.Masking;
 import com.nexabank.common.Money;
 import com.nexabank.common.PaymentIds;
 import com.nexabank.common.Text;
@@ -163,7 +162,7 @@ public class TransferService {
                 .build());
         payee.markPaid(now);
         finish(userId, req, posted, payee.getName(),
-                "payee=" + payee.getId() + " ifsc=" + payee.getIfsc() + " to=" + Masking.accountNumber(payee.getAccountNumber()));
+                "payee=" + payee.getId() + " ifsc=" + payee.getIfsc() + " to=" + payee.getAccountMasked());
         return posted.view();
     }
 

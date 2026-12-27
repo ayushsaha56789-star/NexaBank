@@ -283,7 +283,7 @@ customer routes return `403`, and customers get `403` here. Every action is audi
 
 | Method and path | Who | Notes |
 |---|---|---|
-| `GET /admin/users?q=&limit=` | Both | `q` is 3–100 characters, matched against name, email, phone or id (`%` and `_` match literally); `limit` is 1–50. Limited to 30 searches a minute. Returns `[{id, name, email, phone, roles, status, createdAt, lastLoginAt}]`; email and phone are masked. SUPPORT sees customers only. |
+| `GET /admin/users?q=&limit=` | Both | `q` is 3–100 characters. A whole email address or mobile number (in any form registration accepts) finds the user who has exactly that one; part of one finds nobody. Anything else is matched against the full name (contains; `%` and `_` match literally) or the id (exact). `limit` is 1–50. Limited to 30 searches a minute. Returns `[{id, name, email, phone, roles, status, createdAt, lastLoginAt}]`; email and phone are masked. SUPPORT sees customers only. |
 | `GET /admin/users/{id}` | Both | Status, lockouts, KYC, sessions and accounts (masked). SUPPORT gets `404` for a staff member and doesn't see session IPs. |
 | `POST /admin/users/{id}/lock` | ADMIN | `{reason, password}`: `reason` is up to 200 characters, `password` is the admin's own. Signs the user out everywhere and stops them signing in (`ACCOUNT_DISABLED`). A closed (`DISABLED`) account gets `409 USER_DISABLED`. |
 | `POST /admin/users/{id}/unlock` | ADMIN | `{reason, password}`. Sets the user back to active and clears any sign-in or MPIN lockout. |

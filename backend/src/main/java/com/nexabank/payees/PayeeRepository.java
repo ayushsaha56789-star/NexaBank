@@ -17,7 +17,8 @@ public interface PayeeRepository extends JpaRepository<Payee, String> {
     @Query("select p from Payee p where p.userId = :userId order by p.favourite desc, p.name asc, p.id asc")
     List<Payee> listFor(@Param("userId") String userId);
 
-    boolean existsByUserIdAndAccountNumberAndIfsc(String userId, String accountNumber, String ifsc);
+    /** {@code accountHash} from {@link PayeeAccounts#hash}: the number itself is never stored. */
+    boolean existsByUserIdAndAccountHashAndIfsc(String userId, String accountHash, String ifsc);
 
     long countByUserId(String userId);
 

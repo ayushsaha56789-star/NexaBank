@@ -24,7 +24,9 @@ import com.nexabank.audit.AuditActions;
 import com.nexabank.audit.AuditEvent;
 import com.nexabank.audit.AuditRepository;
 import com.nexabank.audit.AuditService;
+import com.nexabank.auth.Emails;
 import com.nexabank.auth.PasswordService;
+import com.nexabank.auth.Phones;
 import com.nexabank.auth.Role;
 import com.nexabank.auth.SecurityAlerts;
 import com.nexabank.auth.SessionRepository;
@@ -100,23 +102,38 @@ public class AdminService {
 
     // ---- read ------------------------------------------------------------------------------------
 
-    /** Users whose email, name or phone contains {@code q}, or whose id is {@code q}. Newest first. */
+    /**
+     * Users found by {@code q}, newest first:
+     *
+     * <ul>
+     *   <li>an email address or a mobile number: the user with exactly that one (in any of the
+     *       forms registration accepts). A fragment matches nothing, so the search can't list
+     *       customers by part of their contact details;
+     *   <li>otherwise: users whose full name contains {@code q}, or whose id is {@code q}.
+     * </ul>
+     */
     @Transactional(timeout = 15)
     public List<UserSummary> search(CurrentUser me, String q, Integer limit) {
         limiter.check("admin-search", me.userId(), SEARCHES_PER_MINUTE);
         String term = Text.clean(q);
         if (term == null || term.length() < SEARCH_MIN || term.length() > SEARCH_MAX) {
-            throw ApiException.invalidField("q",
-                    "Search with " + SEARCH_MIN + " to " + SEARCH_MAX + " characters of an email, name, phone or id.");
+            throw ApiException.invalidField("q", "Search with " + SEARCH_MIN + " to " + SEARCH_MAX
+                    + " characters: a whole email or mobile number, part of a name, or an id.");
         }
         int size = bounded("limit", limit, 20, SEARCH_LIMIT_MAX);
-        String like = "%" + escapeLike(term.toLowerCase(Locale.ROOT)) + "%";
+        String email = Emails.normalize(term);
+        String phone = email == null ? Phones.normalize(term) : null;
+        String kind = email != null ? "email" : phone != null ? "phone" : "name or id";
+        String name = email == null && phone == null ? "%" + escapeLike(term.toLowerCase(Locale.ROOT)) + "%" : null;
+        String id = email == null && phone == null ? term : null;
         boolean admin = me.has(Role.ADMIN);
-        List<UserSummary> found = users.search(like, term, PageRequest.of(0, size)).stream()
+        List<UserSummary> found = users.search(email, phone, id, name, PageRequest.of(0, size)).stream()
                 .filter(u -> admin || !isStaff(u))
                 .map(AdminService::summary)
                 .toList();
-        audit.record(AuditActions.ADMIN_USER_VIEW, AuditService.SUCCESS, null, "search, " + found.size() + " results");
+        // The kind of search, never the term (often an email or phone number).
+        audit.record(AuditActions.ADMIN_USER_VIEW, AuditService.SUCCESS, null,
+                "search by " + kind + ", " + found.size() + " results");
         return found;
     }
 

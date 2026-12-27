@@ -8,9 +8,19 @@ public final class Phones {
     private Phones() {
     }
 
+    /** Normalizes or throws a field error. */
     public static String require(String field, String raw) {
-        if (raw == null || raw.length() > 32) {
+        String phone = normalize(raw);
+        if (phone == null) {
             throw invalid(field);
+        }
+        return phone;
+    }
+
+    /** The stored form of whatever was typed; null if it can't be a mobile number (never throws). */
+    public static String normalize(String raw) {
+        if (raw == null || raw.length() > 32) {
+            return null;
         }
         String digits = raw.replaceAll("[\\s()-]", "");
         if (digits.startsWith("+91")) {
@@ -23,7 +33,7 @@ public final class Phones {
             digits = digits.substring(2);
         }
         if (!digits.matches("[6-9][0-9]{9}")) {
-            throw invalid(field);
+            return null;
         }
         return "+91 " + digits.substring(0, 5) + " " + digits.substring(5);
     }

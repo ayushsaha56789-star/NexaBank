@@ -124,12 +124,18 @@ the ledger and audit log:
    mysql -u root -p nexabank < db/grant-app-privileges.sql
    ```
 
-Run step 3 again after any migration that adds a table. Migrations that only add columns, such
-as V2, don't need it. The server's time zone doesn't matter: the URL pins the session to UTC,
+Run step 3 again after any migration that adds a table. Migrations that only change the
+columns of existing tables, such as V2 to V5, don't need it. The server's time zone doesn't matter: the URL pins the session to UTC,
 and every timestamp is stored in UTC.
 
 Migrations are never edited once they have been applied. Hibernate only validates the schema
 (`ddl-auto: validate`), so an entity that doesn't match the tables stops the server at startup.
+
+**Upgrading a database from V2.** V3 to V5 take payee account numbers out of plain text. V4
+(`PayeeAccountBackfill`, a Java migration, since it needs the field keys) encrypts each saved
+number with the active field key, then V5 drops the plain column. Back up the database first:
+after V5 the numbers can only be read with the field keys. V4 runs in one transaction, so if it
+fails nothing is written; fix the cause and start the API again.
 
 ## Staff accounts
 
@@ -260,8 +266,9 @@ In short (API.md has the details each client must follow):
   - **Request handling:** request bodies are capped at 16 KB, and error bodies never include
     stack traces or internal messages.
   - **Rate limits:** applied per IP, per email and per user.
-- **Data at rest:** PAN and card numbers are encrypted with AES-256-GCM under a rotatable
-  keyring. CVVs are derived, never stored. Passwords, MPINs, codes and tokens are stored only as
+- **Data at rest:** PAN, card numbers and payee account numbers are encrypted with AES-256-GCM
+  under a rotatable keyring; a payee's number is also bound to its row, and its duplicate check
+  uses a keyed hash per customer. CVVs are derived, never stored. Passwords, MPINs, codes and tokens are stored only as
   hashes.
 - **Audit:** every sign-in, security change, money move and staff action is written to
   `audit_log`, which the API's database user can't change or delete.
@@ -280,24 +287,19 @@ matter for your deployment.
 2. **Lockout as denial of service.** Anyone who knows a customer's email can keep their account
    locked by failing sign-ins every 15 minutes. That is the price of a lockout. Watch for it in
    the audit log (`AUTH_LOGIN_LOCKED`) and rate-limit by IP at the edge.
-3. **Field encryption binds only the key id.**
-   - **What:** the AES-GCM additional data holds only the key id, not the row id.
-   - **Effect:** someone with write access to the database could swap one encrypted PAN for
-     another without detection.
-   - **To fix:** binding the row id would mean re-encrypting existing data, so it's planned for
-     the next key rotation.
-4. **Payee account numbers are stored in plain text.** They're masked in every response, but not
-   encrypted in the database. Encrypt them the same way as PAN if your threat model includes
-   database theft.
-5. **`nexa_app` can insert into `user_roles`.** Registration and the admin bootstrap need this
+3. **PAN and card numbers aren't bound to their row.**
+   - **What:** for these two, the AES-GCM additional data holds only the key id. Payee account
+     numbers are bound to their payee's id.
+   - **Effect:** someone with write access to the database could swap one customer's encrypted
+     PAN or card number for another's without detection.
+   - **To fix:** bind them the same way the next time they are re-encrypted (at a key rotation,
+     say), as V4 did for payees. `CryptoService` already takes the context.
+4. **`nexa_app` can insert into `user_roles`.** Registration and the admin bootstrap need this
    right. If the running API were fully taken over, it could grant itself a role. Watch the
    table, or move registration's role insert behind a database procedure.
-6. **SUPPORT's search matches substrings.** A support user can confirm whether a given email or
-   phone number belongs to a customer, one guess at a time. Every search is audited. Restrict it
-   to exact matches if your support process allows.
-7. **SUPPORT can revoke sessions without confirming a password.** Locking and unlocking need the
+5. **SUPPORT can revoke sessions without confirming a password.** Locking and unlocking need the
    admin's password and a reason; revoking sessions needs neither, because it only signs a
    customer out. It is audited.
-8. **No step-up on adding a payee or biller.** Adding one needs only a signed-in session. Money
+6. **No step-up on adding a payee or biller.** Adding one needs only a signed-in session. Money
    to a new payee or biller is held by the new-recipient limit instead, and every payment still
    needs the MPIN.

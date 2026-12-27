@@ -16,7 +16,6 @@ import com.nexabank.audit.AuditService;
 import com.nexabank.common.ApiException;
 import com.nexabank.common.CustomerAlert;
 import com.nexabank.common.Ids;
-import com.nexabank.common.Masking;
 import com.nexabank.common.PaymentIds;
 import com.nexabank.common.Text;
 import com.nexabank.config.NexaProperties;
@@ -35,15 +34,17 @@ public class PayeeService {
     private static final int NICKNAME_MAX = 40;
 
     private final PayeeRepository payees;
+    private final PayeeAccounts accounts;
     private final LedgerService ledger;
     private final AuditService audit;
     private final ApplicationEventPublisher events;
     private final NexaProperties props;
     private final Clock clock;
 
-    public PayeeService(PayeeRepository payees, LedgerService ledger, AuditService audit,
+    public PayeeService(PayeeRepository payees, PayeeAccounts accounts, LedgerService ledger, AuditService audit,
             ApplicationEventPublisher events, NexaProperties props, Clock clock) {
         this.payees = payees;
+        this.accounts = accounts;
         this.ledger = ledger;
         this.audit = audit;
         this.events = events;
@@ -73,7 +74,7 @@ public class PayeeService {
         String nickname = Text.optional("nickname", req.nickname(), NICKNAME_MAX, "Nickname");
 
         ledger.lockCustomer(userId); // serializes the limit and duplicate checks for this customer
-        if (payees.existsByUserIdAndAccountNumberAndIfsc(userId, number, ifsc)) {
+        if (payees.existsByUserIdAndAccountHashAndIfsc(userId, accounts.hash(userId, number), ifsc)) {
             throw ApiException.conflict("PAYEE_EXISTS", "This payee is already saved.");
         }
         if (payees.countByUserId(userId) >= MAX_PAYEES) {
@@ -86,7 +87,9 @@ public class PayeeService {
             throw ApiException.rule("PAYEE_LIMIT", "You can add up to " + limits.newPayeesPerWindow()
                     + " payees in " + limits.newPayeeWindow().toHours() + " hours. Try again later.");
         }
-        Payee payee = new Payee(Ids.newId(Ids.PAYEE), userId, name, nickname, bank, number, ifsc, upiId,
+        String payeeId = Ids.newId(Ids.PAYEE);
+        PayeeAccounts.Sealed account = accounts.seal(payeeId, userId, number);
+        Payee payee = new Payee(payeeId, userId, name, nickname, bank, account, ifsc, upiId,
                 Boolean.TRUE.equals(req.favourite()), null, now);
         try {
             payees.saveAndFlush(payee);
@@ -97,7 +100,7 @@ public class PayeeService {
         events.publishEvent(new CustomerAlert(userId, "security", "New payee added",
                 name + " · " + bank + " ••••" + last4, "/app/transfers"));
         audit.record(AuditActions.PAYEE_ADD, AuditService.SUCCESS, userId,
-                "payee=" + payee.getId() + " ifsc=" + ifsc + " account=" + Masking.accountNumber(number));
+                "payee=" + payee.getId() + " ifsc=" + ifsc + " account=" + account.masked());
         return PayeeView.of(payee);
     }
 

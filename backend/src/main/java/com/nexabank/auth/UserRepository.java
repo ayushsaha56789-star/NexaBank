@@ -23,11 +23,17 @@ public interface UserRepository extends JpaRepository<User, String> {
     @Query("select u from User u where u.id = :id")
     Optional<User> lockById(@Param("id") String id);
 
+    /**
+     * Staff search. {@code email} and {@code phone} (stored forms) match whole values only, so a
+     * search can't list customers by a fragment of their contact details; {@code namePattern}
+     * is a LIKE pattern on the full name. Pass null for a part that doesn't apply.
+     */
     @Query("""
             select u from User u
-            where lower(u.email) like :q or lower(u.firstName) like :q or lower(u.lastName) like :q
-               or u.phone like :q or u.id = :exact
+            where u.email = :email or u.phone = :phone or u.id = :id
+               or lower(concat(u.firstName, ' ', u.lastName)) like :name
             order by u.createdAt desc
             """)
-    List<User> search(@Param("q") String likePattern, @Param("exact") String exact, Pageable page);
+    List<User> search(@Param("email") String email, @Param("phone") String phone, @Param("id") String id,
+            @Param("name") String namePattern, Pageable page);
 }
