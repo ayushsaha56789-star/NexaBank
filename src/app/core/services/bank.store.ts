@@ -1,6 +1,6 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { API_CONFIG } from '../api/api.config';
-import { BankingApi, MoneyMovement } from '../api/banking.api';
+import { BankingApi, BankingError, MoneyMovement } from '../api/banking.api';
 import {
   Account,
   AppNotification,
@@ -22,6 +22,16 @@ import { StorageService } from './storage.service';
 
 /** Alert kinds only the bank's server may create (http mode). */
 const SERVER_KINDS = new Set<AppNotification['kind']>(['credit', 'debit', 'security']);
+
+/**
+ * True when a failed call may still have been applied: no answer came (network), or the server
+ * failed part-way (5xx). A 4xx answer or a cancelled PIN sheet means nothing changed.
+ */
+function outcomeUnknown(e: unknown): boolean {
+  if (!(e instanceof BankingError)) return true;
+  if (e.code === 'STEP_UP_CANCELLED') return false;
+  return e.status === 0 || (e.status !== undefined && e.status >= 500);
+}
 
 /**
  * Signal-based state for all banking data. Components read signals and call
@@ -206,6 +216,8 @@ export class BankStore {
    * Optimistic card update (controls, freeze, limits). Rolls back on failure, including a PIN
    * sheet that was cancelled (http mode asks for the MPIN when the change loosens the card).
    * Only this card goes back, so a change to another card while the sheet was open stays.
+   * Http mode: when no answer came (network, 5xx), the server may have applied it anyway, so the
+   * card is then read back from the server instead of trusting the rollback.
    */
   async updateCard(card: BankCard): Promise<void> {
     const before = this.cards().find((c) => c.id === card.id);
@@ -214,7 +226,18 @@ export class BankStore {
       await this.api.updateCard(card, before);
     } catch (e) {
       if (before) this.cards.update((l) => l.map((c) => (c.id === card.id && c === card ? before : c)));
+      if (this.remote && outcomeUnknown(e)) void this.resyncCard(card.id, before);
       throw e;
+    }
+  }
+
+  /** Reads one card back from the server, unless the user has changed it again in the meantime. */
+  private async resyncCard(id: string, shown: BankCard | undefined): Promise<void> {
+    try {
+      const fresh = (await this.api.getSnapshot()).cards.find((c) => c.id === id);
+      if (fresh) this.cards.update((l) => l.map((c) => (c.id === id && c === shown ? fresh : c)));
+    } catch {
+      // Still unreachable: the next load shows the server's state.
     }
   }
 
