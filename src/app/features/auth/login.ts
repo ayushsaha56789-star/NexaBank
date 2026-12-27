@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { BankingError } from '../../core/api/banking.api';
 import { AuthService, DEMO_CREDENTIALS } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { BankCardVisual } from '../../shared/ui/bank-card';
@@ -28,6 +29,8 @@ export default class LoginPage {
 
   protected readonly cards = ART_CARDS;
   protected readonly demo = DEMO_CREDENTIALS;
+  /** The code to hint at on the OTP step: the demo code, or the one a dev backend returns. */
+  protected readonly devOtp = this.auth.devOtp;
 
   protected readonly step = signal<Step>('credentials');
   protected readonly email = signal('');
@@ -63,8 +66,10 @@ export default class LoginPage {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => clearInterval(this.timer));
-    const email = this.route.snapshot.queryParamMap.get('email');
+    const q = this.route.snapshot.queryParamMap;
+    const email = q.get('email');
     if (email) this.email.set(email);
+    if (q.get('expired') === '1') this.error.set('Your session has ended. Please sign in again.');
   }
 
   protected useDemo(): void {
@@ -102,6 +107,10 @@ export default class LoginPage {
       const next = this.route.snapshot.queryParamMap.get('next');
       await this.router.navigateByUrl(next && next.startsWith('/app') ? next : '/app/dashboard');
     } catch (e) {
+      if (e instanceof BankingError && e.code === 'OTP_EXPIRED') {
+        this.codeExpired();
+        return;
+      }
       this.error.set((e as Error).message);
       this.otpInvalid.set(true);
       setTimeout(() => {
@@ -114,14 +123,31 @@ export default class LoginPage {
   }
 
   protected fillDemoOtp(): void {
-    this.otp.set(this.demo.otp);
-    this.verify(this.demo.otp);
+    const code = this.devOtp();
+    if (!code) return;
+    this.otp.set(code);
+    this.verify(code);
   }
 
-  protected resend(): void {
-    if (this.resendIn() > 0) return;
+  protected async resend(): Promise<void> {
+    if (this.resendIn() > 0 || this.busy()) return;
     this.otpRef()?.clear();
     this.error.set('');
+    try {
+      await this.auth.resendOtp();
+    } catch (e) {
+      const err = e as Error;
+      const why = err instanceof BankingError ? err.code : undefined;
+      if (why === 'RESEND_TOO_SOON') {
+        // The server's clock wins: count down what it says is left.
+        this.startResendTimer((err as BankingError).details.retryAfter);
+      } else if (why === 'OTP_EXPIRED') {
+        this.codeExpired();
+      } else {
+        this.error.set(err.message);
+      }
+      return;
+    }
     this.startResendTimer();
     this.toast.success('New code sent', `We sent a fresh code to ${this.maskedEmail()}.`);
   }
@@ -132,9 +158,19 @@ export default class LoginPage {
     this.step.set('credentials');
   }
 
-  private startResendTimer(): void {
+  /** The sign-in code ran out (http mode, OTP_EXPIRED): start again from the password. */
+  private codeExpired(): void {
     clearInterval(this.timer);
-    this.resendIn.set(RESEND_SECONDS);
+    this.otp.set('');
+    this.password.set('');
+    this.touched.set(false);
+    this.step.set('credentials');
+    this.error.set('Your code expired. Enter your password again and we’ll send a new one.');
+  }
+
+  private startResendTimer(seconds = RESEND_SECONDS): void {
+    clearInterval(this.timer);
+    this.resendIn.set(Math.max(1, Math.ceil(seconds)));
     this.timer = setInterval(() => {
       this.resendIn.update((s) => Math.max(0, s - 1));
       if (this.resendIn() === 0) clearInterval(this.timer);

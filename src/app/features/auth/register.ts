@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AuthService, DEMO_CREDENTIALS } from '../../core/services/auth.service';
+import { BankingError } from '../../core/api/banking.api';
+import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { Icon } from '../../shared/ui/icon';
 import { OtpInput } from '../../shared/ui/otp-input';
@@ -46,13 +47,16 @@ export default class RegisterPage {
   ];
   protected readonly cities = CITIES;
   protected readonly plans = PLANS;
-  protected readonly demoOtp = DEMO_CREDENTIALS.otp;
+  /** The code to hint at on the verify step: the demo code, or the one a dev backend returns. */
+  protected readonly devOtp = this.auth.devOtp;
 
   protected readonly index = signal(0);
   protected readonly step = computed(() => this.steps[this.index()].id);
   protected readonly done = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
+  /** The server said the email is already registered (http mode): offer "Log in instead". */
+  protected readonly emailTaken = signal(false);
   /** Which steps have had "Continue" pressed, so errors show only after an attempt. */
   private readonly attempted = signal<Partial<Record<StepId, boolean>>>({});
   protected readonly tried = (id: StepId) => !!this.attempted()[id];
@@ -131,6 +135,7 @@ export default class RegisterPage {
   protected set(sig: { set(v: string): void }, e: Event): void {
     sig.set((e.target as HTMLInputElement).value);
     this.error.set('');
+    this.emailTaken.set(false);
   }
 
   protected setPhone(e: Event): void {
@@ -160,8 +165,16 @@ export default class RegisterPage {
 
     if (id === 'contact') {
       this.busy.set(true);
-      await new Promise((r) => setTimeout(r, 800));
-      this.busy.set(false);
+      this.emailTaken.set(false);
+      try {
+        await this.auth.startRegistration({ firstName: cap(this.firstName()), lastName: cap(this.lastName()), email: this.email().trim(), phone: this.phone() });
+      } catch (e) {
+        this.error.set((e as Error).message);
+        this.emailTaken.set(e instanceof BankingError && e.code === 'EMAIL_TAKEN');
+        return;
+      } finally {
+        this.busy.set(false);
+      }
       this.otp.set('');
       this.startResendTimer();
       this.toast.success('Code sent', `We texted a 6-digit code to ${this.maskedPhone()}.`);
@@ -180,16 +193,30 @@ export default class RegisterPage {
   protected async verify(code = this.otp()): Promise<void> {
     if (code.length < 6 || this.busy()) return;
     this.busy.set(true);
-    await new Promise((r) => setTimeout(r, 700));
-    this.busy.set(false);
-    if (code !== this.demoOtp) {
-      this.error.set('That code doesn’t match. Please try again.');
+    this.error.set('');
+    try {
+      await this.auth.verifyRegistration(code);
+    } catch (e) {
+      const why = e instanceof BankingError ? e.code : undefined;
+      if (why === 'EMAIL_TAKEN') {
+        // Http mode: the code was right, but the email is registered. Nothing to retry here.
+        this.emailTaken.set(true);
+        this.error.set('This email already has an account. Sign in instead.');
+        return;
+      }
+      if (why === 'OTP_EXPIRED') {
+        this.codeExpired();
+        return;
+      }
+      this.error.set((e as Error).message);
       this.otpInvalid.set(true);
       setTimeout(() => {
         this.otpInvalid.set(false);
         this.otpRef()?.clear();
       }, 420);
       return;
+    } finally {
+      this.busy.set(false);
     }
     clearInterval(this.timer);
     this.toast.success('Mobile number verified');
@@ -197,21 +224,46 @@ export default class RegisterPage {
   }
 
   protected fillDemoOtp(): void {
-    this.otp.set(this.demoOtp);
-    this.verify(this.demoOtp);
+    const code = this.devOtp();
+    if (!code) return;
+    this.otp.set(code);
+    this.verify(code);
   }
 
-  protected resend(): void {
-    if (this.resendIn() > 0) return;
+  protected async resend(): Promise<void> {
+    if (this.resendIn() > 0 || this.busy()) return;
     this.otpRef()?.clear();
     this.error.set('');
+    try {
+      await this.auth.resendOtp();
+    } catch (e) {
+      const err = e as Error;
+      const why = err instanceof BankingError ? err.code : undefined;
+      if (why === 'RESEND_TOO_SOON') {
+        // The server's clock wins: count down what it says is left.
+        this.startResendTimer((err as BankingError).details.retryAfter);
+      } else if (why === 'OTP_EXPIRED') {
+        this.codeExpired();
+      } else {
+        this.error.set(err.message);
+      }
+      return;
+    }
     this.startResendTimer();
     this.toast.success('New code sent', `Check your messages on ${this.maskedPhone()}.`);
   }
 
-  private startResendTimer(): void {
+  /** The sign-up code ran out (http mode, OTP_EXPIRED): back to Contact, where Continue sends a new one. */
+  private codeExpired(): void {
     clearInterval(this.timer);
-    this.resendIn.set(RESEND_SECONDS);
+    this.otp.set('');
+    this.index.set(1);
+    this.error.set('Your code expired. Check your details and press Continue for a new one.');
+  }
+
+  private startResendTimer(seconds = RESEND_SECONDS): void {
+    clearInterval(this.timer);
+    this.resendIn.set(Math.max(1, Math.ceil(seconds)));
     this.timer = setInterval(() => {
       this.resendIn.update((s) => Math.max(0, s - 1));
       if (this.resendIn() === 0) clearInterval(this.timer);
@@ -230,7 +282,8 @@ export default class RegisterPage {
       });
       this.done.set(true);
     } catch (e) {
-      this.error.set((e as Error).message);
+      if (e instanceof BankingError && e.code === 'OTP_EXPIRED') this.codeExpired();
+      else this.error.set((e as Error).message);
     } finally {
       this.busy.set(false);
     }

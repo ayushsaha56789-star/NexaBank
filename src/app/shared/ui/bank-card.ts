@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
-import { BankCard } from '../../core/models/banking.models';
+import { BankCard, CardSecrets } from '../../core/models/banking.models';
 import { Icon } from './icon';
 
 let chipSeq = 0;
@@ -100,7 +100,7 @@ export function demoCardNumber(c: Pick<BankCard, 'network' | 'last4'>): string {
           <div class="stripe"></div>
           <div class="sig">
             <div class="sig-strip"><em>{{ card().holder }}</em></div>
-            <div class="cvv"><small>CVV</small><strong class="num">{{ revealed() ? card().cvv : '•••' }}</strong></div>
+            <div class="cvv"><small>CVV</small><strong class="num">{{ revealed() ? (secret()?.cvv ?? card().cvv) : '•••' }}</strong></div>
           </div>
           <p class="fine">This card is property of NexaBank Ltd. If found, please return to any NexaBank branch or call 1800 000 0000. Use is subject to the cardholder agreement.</p>
         </div>
@@ -114,6 +114,8 @@ export class BankCardVisual {
   protected readonly chipId = 'chipg' + ++chipSeq;
   readonly card = input.required<BankCard>();
   readonly revealed = input(false);
+  /** The real number and CVV from POST /cards/{id}/reveal. Without it, the demo number is drawn. */
+  readonly secret = input<CardSecrets | null>(null);
   readonly flipped = input(false);
   readonly tilt = input(true);
 
@@ -128,7 +130,7 @@ export class BankCardVisual {
   protected readonly groups = computed(() => {
     const c = this.card();
     if (!this.revealed()) return ['••••', '••••', '••••', c.last4];
-    const n = demoCardNumber(c);
+    const n = (this.secret()?.number ?? demoCardNumber(c)).replace(/\s/g, '');
     return [n.slice(0, 4), n.slice(4, 8), n.slice(8, 12), n.slice(12)];
   });
 

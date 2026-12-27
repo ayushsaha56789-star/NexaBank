@@ -262,8 +262,37 @@ Each page clears the link from the address bar once it has acted on it.
   - The PIN is called "MPIN" everywhere.
 - **Known, harmless:** in `ng serve` only, Angular logs "Transition was skipped" when you navigate twice quickly. It is a dev-mode log; production builds don't show it.
 
-### Phase 11 — Backend integration (future) ⏳
-**Frontend side ready:** `HttpBankingApi`, `API_CONFIG` (mock/http switch), and a JWT `authInterceptor` are written and compile. The app still runs on the mock by default. Remaining work is the Spring Boot service itself and wiring `AuthService` to `/auth/*`. See section 6.
+### Phase 11 — Backend integration 🔄 in progress
+**Frontend: done.** Mock mode stays the default, so the live demo is unchanged. `npm run start:backend` runs the same app against the Spring Boot API.
+- **Sign-in:**
+  - Login and register go through the server's OTP challenge.
+  - The access token is held in memory only. The refresh token is an HttpOnly cookie, so a reload brings the session back through `/auth/refresh`.
+  - A 401 refreshes once and retries; if the refresh fails, the user is signed out.
+- **MPIN:**
+  - Checked on the server.
+  - A correct MPIN returns a single-use step-up token for the action: payment, card reveal or card block.
+  - Screens with no PIN step of their own (bills, recharges, card bill) get a shared MPIN sheet. A wrong PIN shows the attempts left; a locked MPIN shows a clear message.
+  - An account with no MPIN yet is asked to set one (account password, then the new PIN twice) and the payment carries on. "Forgot MPIN?" uses the same sheet, and it also clears a lock.
+  - Changing the MPIN in Settings sends the current and new PIN together; the server checks both.
+- **Settings → Security:**
+  - The list of signed-in devices comes from the server. A device can be signed out, or all the others at once; signing out this device logs you out.
+  - Change password (signs out your other devices).
+- **Errors:**
+  - Server error codes get clear messages. An expired sign-in or sign-up code goes back a step to send a new one, and "Resend" waits as long as the server says.
+  - At sign-up, an email that already has an account is reported only after the right code, with a "Log in instead" link.
+  - A payment the server is still processing is retried with the same key.
+- **Notifications:** credit, debit and security alerts are written by the server along with the payment; the app just fetches them.
+- **Fix:** a sheet opened from another sheet (such as the MPIN prompt over a Pay sheet) now always shows on top.
+- **Payments:** every call that moves money sends a fresh `Idempotency-Key`, so a retry can never charge twice.
+- **Cards:** reveal (number and CVV come from the server), block, replace, pay the card bill, and redeem points.
+- **Savings:**
+  - Deleting a goal refunds its savings in one call.
+  - The server sets the FD rate.
+- **Profile:** in http mode, name, email and mobile are locked by KYC; address and city can be edited.
+- **Fix:** after revealing card details, the next MPIN prompt on Cards (e.g. Block card) opened already filled and stuck. The pad is now cleared each time it opens.
+- **Checks:** mock and backend builds are clean, and the smoke test passes 10/10 (it now also covers reveal, block → replace and card bill payment). A Settings check (change MPIN, a wrong current MPIN, the device list) passes in mock mode.
+
+**Backend: in progress.** Spring Boot 4 on Java 21 with MySQL and Flyway, package `com.nexabank`, port 8080. Its API contract will live in `backend/API.md`.
 
 ---
 
@@ -293,11 +322,14 @@ Each page clears the link from the address bar once it has acted on it.
 ### 6.1 Swap-in strategy
 1. ✅ `core/api/http-banking.api.ts`: `HttpBankingApi extends BankingApi`, one method per endpoint below. A 4xx body `{ "message": "…" }` is shown to the user as-is; network and 5xx errors get a friendly message.
 2. ✅ `core/api/api.config.ts`: set `DEFAULT_API_CONFIG.mode` to `'http'` (and `baseUrl`) to switch. `app.config.ts` picks the implementation; no component changes.
-3. ✅ `core/api/auth.interceptor.ts`: adds `Authorization: Bearer <token>` (StorageService key `token`) to API calls; a 401 clears the session and opens `/login?expired=1`.
-4. ⏳ Replace the mock `AuthService` calls with `/api/v1/auth/*`, store the JWT under `token`, and verify the MPIN on the server (today `AuthService.checkPin` checks it in the browser).
-5. ⏳ For local development, add an Angular proxy (`proxy.conf.json`) from `/api/v1` to the Spring Boot port.
+3. ✅ `core/api/auth.interceptor.ts`: adds `Authorization: Bearer <token>` from memory (`AuthTokens`) and sends cookies only on `/auth/*` calls. On a 401 it refreshes once and retries; if that fails it signs out.
+4. ✅ `AuthService` calls `/api/v1/auth/*` (login → OTP, register → OTP, refresh and logout with `X-Requested-With: NexaBank`). It verifies the MPIN with `POST /me/mpin/verify` and keeps the step-up token for the next guarded call.
+5. ✅ `proxy.conf.json` forwards `/api` to `http://localhost:8080`. `ng serve --configuration backend` (`npm run start:backend`) uses it together with `environment.backend.ts`.
+6. ⏳ The Spring Boot service itself (see Phase 11).
 
-### 6.2 REST endpoints (proposed)
+### 6.2 REST endpoints
+The table below is the original proposal; the frontend now also calls the routes listed after it. The final contract is `backend/API.md`.
+
 | Method | Endpoint | Maps to |
 |---|---|---|
 | POST | `/api/v1/auth/login` → `/auth/otp/verify` | `verifyCredentials`, `completeLogin` |
@@ -316,6 +348,24 @@ Each page clears the link from the address bar once it has acted on it.
 | POST | `/api/v1/notifications` | `addNotification` |
 | PATCH | `/api/v1/notifications/read` `{ ids }` | `markNotificationsRead` |
 
+**Added in Phase 11:**
+
+| Method | Endpoint | Maps to | MPIN step-up |
+|---|---|---|---|
+| POST | `/api/v1/auth/register/otp` → `/verify` → `/register` | `register` | — |
+| POST | `/api/v1/auth/refresh`, `/auth/logout` | session restore, logout | — |
+| POST | `/api/v1/me/mpin/verify` `{ mpin, purpose }` | step-up token (120 s, single use) | — |
+| PUT | `/api/v1/me/mpin` | change MPIN | — |
+| POST | `/api/v1/cards/{id}/reveal` | `revealCard` | CARD_REVEAL |
+| POST | `/api/v1/cards/{id}/block` `{ reason }` | `blockCard` | CARD_BLOCK |
+| POST | `/api/v1/cards/{id}/replace` | `replaceCard` | — |
+| POST | `/api/v1/cards/{id}/pay` `{ amount, fromAccountId }` | `payCard` | PAYMENT |
+| POST | `/api/v1/cards/{id}/redeem` | `redeemCard` | — |
+| DELETE | `/api/v1/goals/{id}?refundTo=` | `deleteGoal` | — |
+| GET | `/api/v1/notifications` | `getNotifications` | — |
+
+Transfers and bill payments also need a PAYMENT step-up token. Every call that moves money sends `Idempotency-Key`.
+
 ### 6.3 MySQL tables (proposed)
 `users`, `accounts`, `transactions`, `payees`, `cards`, `card_controls`, `billers`, `bill_payments`, `savings_goals`, `fixed_deposits`, `notifications`, `budgets`, `user_preferences` (theme, language, onboarding state), `audit_log`.
 
@@ -329,6 +379,7 @@ Use `DECIMAL(15,2)` for all money columns. Write transfers in a single transacti
 npm install
 npm start          # http://localhost:4200
 npm run build      # production build → dist/nexabank/browser
+npm run start:backend   # same app against the Spring Boot API on :8080 (via proxy.conf.json)
 ```
 
 **Deploy on Render:** `render.yaml` defines a static site. In the Render dashboard choose New → Blueprint, pick this repo and Apply. Render runs `npm ci && npm run build` on Node 24, publishes `dist/nexabank/browser`, and rewrites every route to `index.html`. Each push to `main` redeploys. **Live:** https://nexabank-9qhs.onrender.com

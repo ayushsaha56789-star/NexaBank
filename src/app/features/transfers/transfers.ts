@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { IFSC_BANKS } from '../../core/data/mock-data';
 import { Payee, Transaction, TransferRequest } from '../../core/models/banking.models';
-import { AuthService } from '../../core/services/auth.service';
+import { AuthService, PinCheck } from '../../core/services/auth.service';
 import { BankStore } from '../../core/services/bank.store';
 import { ToastService } from '../../core/services/toast.service';
 import { TooltipDirective } from '../../shared/directives/tooltip.directive';
@@ -212,9 +212,17 @@ export default class TransfersPage {
   }
 
   protected async onPin(pin: string): Promise<void> {
-    if (!this.auth.checkPin(pin)) {
+    let check: PinCheck;
+    try {
+      check = await this.auth.verifyPin(pin, 'PAYMENT');
+    } catch (e) {
+      this.pad()?.reject();
+      this.authError.set((e as Error).message);
+      return;
+    }
+    if (!check.ok) {
       this.attempts.update((n) => n + 1);
-      const left = 3 - this.attempts();
+      const left = check.attemptsLeft ?? 3 - this.attempts();
       this.pad()?.reject();
       if (left <= 0) {
         this.authError.set('');

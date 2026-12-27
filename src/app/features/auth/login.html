@@ -103,11 +103,13 @@
             <span class="error-line" role="alert"><nx-icon name="circle-alert" [size]="14" /> {{ error() }}</span>
           }
 
-          <div class="callout brand">
-            <nx-icon name="info" [size]="18" />
-            <span class="grow">This is a demo, so no real message is sent. Use code <b class="num">{{ demo.otp }}</b>.</span>
-            <button type="button" class="link-btn sm" (click)="fillDemoOtp()">Fill it in</button>
-          </div>
+          @if (devOtp(); as code) {
+            <div class="callout brand">
+              <nx-icon name="info" [size]="18" />
+              <span class="grow">This is a demo, so no real message is sent. Use code <b class="num">{{ code }}</b>.</span>
+              <button type="button" class="link-btn sm" (click)="fillDemoOtp()">Fill it in</button>
+            </div>
+          }
 
           <button class="btn btn-primary btn-lg btn-block" type="submit" [disabled]="busy() || otp().length < 6">
             @if (busy()) {

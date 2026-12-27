@@ -100,6 +100,15 @@
                 <span class="error"><nx-icon name="circle-alert" [size]="13" /> {{ err('city') }}</span>
               }
             </div>
+            @if (error()) {
+              <div class="callout warn" role="alert">
+                <nx-icon name="triangle-alert" [size]="18" />
+                <span class="grow">{{ error() }}</span>
+                @if (emailTaken()) {
+                  <a class="link-btn sm" routerLink="/login" [queryParams]="{ email: email() }">Log in instead</a>
+                }
+              </div>
+            }
           </div>
         }
 
@@ -109,12 +118,17 @@
             <nx-otp-input [(value)]="otp" [invalid]="otpInvalid()" [disabled]="busy()" (completed)="verify($event)" label="Mobile verification code" />
             @if (error()) {
               <span class="error-line" role="alert"><nx-icon name="circle-alert" [size]="14" /> {{ error() }}</span>
+              @if (emailTaken()) {
+                <a class="link-btn sm" routerLink="/login" [queryParams]="{ email: email() }">Log in instead <nx-icon name="arrow-right" [size]="14" /></a>
+              }
             }
-            <div class="callout brand">
-              <nx-icon name="info" [size]="18" />
-              <span class="grow">Demo mode: no SMS is sent. Use code <b class="num">{{ demoOtp }}</b>.</span>
-              <button type="button" class="link-btn sm" (click)="fillDemoOtp()">Fill it in</button>
-            </div>
+            @if (devOtp(); as code) {
+              <div class="callout brand">
+                <nx-icon name="info" [size]="18" />
+                <span class="grow">Demo mode: no SMS is sent. Use code <b class="num">{{ code }}</b>.</span>
+                <button type="button" class="link-btn sm" (click)="fillDemoOtp()">Fill it in</button>
+              </div>
+            }
             <p class="resend">
               Didn’t get it?
               @if (resendIn() > 0) {

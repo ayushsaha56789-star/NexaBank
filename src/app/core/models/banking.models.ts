@@ -119,7 +119,22 @@ export interface BankCard {
   frozen: boolean;
   controls: CardControls;
   linkedAccountId?: string;
+  /** Blocked cards (lost, stolen…) stay blocked until a replacement is activated. */
+  status?: 'active' | 'blocked';
+  blockedReason?: string;
+  blockedOn?: ISODate;
 }
+
+/** Full card details, returned only after an MPIN check (POST /cards/{id}/reveal). */
+export interface CardSecrets {
+  number: string;
+  cvv: string;
+  expiry: string;
+}
+
+/** Value of one reward point when redeemed as statement credit, and the fewest points that can be redeemed. */
+export const REWARD_POINT_VALUE = 0.25;
+export const MIN_REDEEM_POINTS = 500;
 
 export type BillCategoryId =
   | 'electricity'

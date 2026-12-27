@@ -334,8 +334,7 @@ export default class SavingsPage {
     this.deleteBusy.set(true);
     try {
       const primary = this.store.primaryAccount();
-      if (g.saved > 0 && primary) await this.store.addMoney(primary.id, g.saved, `goal “${g.name}”`);
-      await this.store.deleteGoal(g.id);
+      await this.store.deleteGoal(g.id, g.saved > 0 ? primary?.id : undefined);
       this.deleteOpen.set(false);
       this.toast.success('Goal deleted', g.saved > 0 && primary ? `${this.inr(g.saved)} moved back to ${primary.name}.` : `${g.name} was removed.`);
     } catch (e) {

@@ -279,6 +279,14 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
+.pf-form > .callout {
+  margin-bottom: 16px;
+}
+.pf-form .input[readonly] {
+  color: var(--text-2);
+  background: var(--surface-2, transparent);
+  cursor: default;
+}
 .span-2 {
   grid-column: 1 / -1;
 }
@@ -813,4 +821,27 @@
     flex: 1;
     justify-content: center;
   }
+}
+
+// Change password sheet (http mode)
+.pw-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  .input.has-suffix {
+    padding-right: 48px;
+  }
+  .input-wrap .suffix {
+    right: 7px;
+  }
+}
+.pw-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+.forgot-pin {
+  align-self: center;
 }

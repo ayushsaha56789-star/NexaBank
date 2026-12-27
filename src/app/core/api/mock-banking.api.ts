@@ -7,8 +7,11 @@ import {
   BankSnapshot,
   BillPaymentRequest,
   Biller,
+  CardSecrets,
   CategoryId,
+  MIN_REDEEM_POINTS,
   Payee,
+  REWARD_POINT_VALUE,
   SavingsGoal,
   Transaction,
   TransferRequest,
@@ -16,6 +19,7 @@ import {
 } from '../models/banking.models';
 import { delay } from '../services/auth.service';
 import { StorageService } from '../services/storage.service';
+import { demoCardNumber } from '../../shared/ui/bank-card';
 import { BankingApi, BankingError, MoneyMovement } from './banking.api';
 
 export { BankingError };
@@ -31,10 +35,29 @@ export class MockBankingApi extends BankingApi {
 
   private load(): BankSnapshot {
     const saved = this.storage.get<{ v: number; data: BankSnapshot } | null>(KEY, null);
-    if (saved?.v === SEED_VERSION) return saved.data;
-    const seed = createSeedSnapshot();
-    this.storage.set(KEY, { v: SEED_VERSION, data: seed });
-    return seed;
+    const db = saved?.v === SEED_VERSION ? saved.data : createSeedSnapshot();
+    this.migrateBlockedCards(db);
+    this.storage.set(KEY, { v: SEED_VERSION, data: db });
+    return db;
+  }
+
+  /** Blocked cards used to live in their own 'cards:blocked' key; they're now part of the card. */
+  private migrateBlockedCards(db: BankSnapshot): void {
+    const legacy = this.storage.get<Record<string, { reason: string; on: string }> | null>('cards:blocked', null);
+    if (!legacy) return;
+    db.cards = db.cards.map((c) => (legacy[c.id] ? { ...c, status: 'blocked', blockedReason: legacy[c.id].reason, blockedOn: legacy[c.id].on } : c));
+    this.storage.remove('cards:blocked');
+  }
+
+  private card(id: string): BankCard {
+    const c = this.db.cards.find((x) => x.id === id);
+    if (!c) throw new BankingError('Card not found');
+    return c;
+  }
+
+  private putCard(card: BankCard): BankCard {
+    this.db.cards = this.db.cards.map((c) => (c.id === card.id ? card : c));
+    return { ...card };
   }
 
   private persist(): void {
@@ -150,9 +173,95 @@ export class MockBankingApi extends BankingApi {
 
   async updateCard(card: BankCard): Promise<BankCard> {
     await delay(350);
-    this.db.cards = this.db.cards.map((c) => (c.id === card.id ? card : c));
+    const saved = this.putCard(card);
+    this.persist();
+    return saved;
+  }
+
+  async revealCard(cardId: string): Promise<CardSecrets> {
+    await delay(300);
+    const c = this.card(cardId);
+    return { number: demoCardNumber(c), cvv: c.cvv, expiry: c.expiry };
+  }
+
+  async blockCard(cardId: string, reason: string): Promise<BankCard> {
+    await delay(600);
+    const c = this.card(cardId);
+    const card = this.putCard({
+      ...c,
+      frozen: true,
+      controls: { online: false, international: false, contactless: false, atm: false },
+      status: 'blocked',
+      blockedReason: reason,
+      blockedOn: new Date().toISOString(),
+    });
     this.persist();
     return card;
+  }
+
+  async replaceCard(cardId: string): Promise<BankCard> {
+    await delay(900);
+    const { blockedReason: _r, blockedOn: _o, ...c } = this.card(cardId);
+    let last4 = c.last4;
+    while (last4 === c.last4) last4 = String(1000 + Math.floor(Math.random() * 9000));
+    const now = new Date();
+    const card = this.putCard({
+      ...c,
+      last4,
+      cvv: String(100 + Math.floor(Math.random() * 900)),
+      expiry: `${String(now.getMonth() + 1).padStart(2, '0')}/${String((now.getFullYear() + 5) % 100).padStart(2, '0')}`,
+      frozen: false,
+      controls: { online: true, international: false, contactless: c.kind !== 'virtual', atm: c.kind === 'debit' },
+      status: 'active',
+    });
+    this.persist();
+    return card;
+  }
+
+  /** Card bills settle through the bill rails, so the card also shows up under Bills. */
+  async payCard(cardId: string, amount: number, fromAccountId: string): Promise<MoneyMovement & { card: BankCard; biller: Biller }> {
+    await delay(1300);
+    const c = this.card(cardId);
+    if (amount > c.used + 0.001) throw new BankingError(`You only owe ₹${c.used.toLocaleString('en-IN')}.`);
+    let biller = this.db.billers.find((b) => b.category === 'credit-card' && b.consumerNumber === c.last4);
+    if (!biller) {
+      biller = {
+        id: 'b-cc-' + c.id,
+        category: 'credit-card',
+        provider: c.name,
+        consumerNumber: c.last4,
+        nickname: `${c.name} ••${c.last4}`,
+        amountDue: c.used,
+        dueDate: c.dueDate ?? new Date().toISOString(),
+        status: 'due',
+        autopay: false,
+      };
+      this.db.billers = [biller, ...this.db.billers];
+    }
+    const movement = this.debit(fromAccountId, amount, {
+      title: biller.provider,
+      subtitle: `${biller.nickname} · Bill payment`,
+      category: 'bills',
+      mode: 'UPI',
+    });
+    const used = Math.max(0, round2(c.used - amount));
+    const card = this.putCard({ ...c, used, minDue: Math.max(0, round2((c.minDue ?? 0) - amount)) });
+    biller.amountDue = used;
+    biller.status = used > 0 ? 'due' : 'paid';
+    if (c.dueDate) biller.dueDate = c.dueDate;
+    this.persist();
+    return { ...movement, card, biller: { ...biller } };
+  }
+
+  async redeemCard(cardId: string): Promise<{ card: BankCard; value: number; points: number }> {
+    await delay(700);
+    const c = this.card(cardId);
+    const points = c.rewardPoints ?? 0;
+    if (points < MIN_REDEEM_POINTS) throw new BankingError(`You need at least ${MIN_REDEEM_POINTS} points to redeem.`);
+    const value = Math.floor(points * REWARD_POINT_VALUE);
+    const card = this.putCard({ ...c, rewardPoints: 0, used: Math.max(0, round2(c.used - value)) });
+    this.persist();
+    return { card, value, points };
   }
 
   async saveGoal(goal: SavingsGoal): Promise<SavingsGoal> {
@@ -164,10 +273,30 @@ export class MockBankingApi extends BankingApi {
     return goal;
   }
 
-  async deleteGoal(id: string): Promise<void> {
+  async deleteGoal(id: string, refundTo?: string): Promise<MoneyMovement | null> {
     await delay(500);
+    const goal = this.db.goals.find((g) => g.id === id);
+    if (!goal) throw new BankingError('Goal not found');
+    let refund: MoneyMovement | null = null;
+    if (refundTo && goal.saved > 0) {
+      await delay(700);
+      const acc = this.account(refundTo);
+      acc.balance = round2(acc.balance + goal.saved);
+      const transaction = this.record({
+        title: 'Money added',
+        subtitle: `From goal “${goal.name}”`,
+        category: 'income',
+        amount: goal.saved,
+        type: 'credit',
+        mode: 'UPI',
+        accountId: acc.id,
+        balanceAfter: acc.balance,
+      });
+      refund = { transaction, account: { ...acc } };
+    }
     this.db.goals = this.db.goals.filter((g) => g.id !== id);
     this.persist();
+    return refund;
   }
 
   async fundGoal(goalId: string, amount: number, fromAccountId: string): Promise<MoneyMovement & { goal: SavingsGoal }> {
@@ -225,6 +354,10 @@ export class MockBankingApi extends BankingApi {
     await delay(300);
     this.db.budgets = budgets;
     this.persist();
+  }
+
+  async getNotifications(): Promise<AppNotification[]> {
+    return structuredClone(this.db.notifications);
   }
 
   async addNotification(n: Omit<AppNotification, 'id' | 'time' | 'read'>): Promise<AppNotification> {

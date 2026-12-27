@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DOCUMENT, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { AuthService, DEMO_CREDENTIALS } from '../../core/services/auth.service';
+import { AuthService } from '../../core/services/auth.service';
 import { ThemeService } from '../../core/services/theme.service';
 import { ToastService } from '../../core/services/toast.service';
 import { RevealDirective } from '../../shared/directives/reveal.directive';
@@ -151,7 +151,13 @@ export default class LandingPage {
       return;
     }
     this.demoBusy.set(true);
-    await this.auth.completeLogin(DEMO_CREDENTIALS.email, DEMO_CREDENTIALS.otp);
+    try {
+      await this.auth.demoLogin();
+    } catch (e) {
+      this.demoBusy.set(false);
+      this.toast.error('Couldn’t start the demo', (e as Error).message);
+      return;
+    }
     this.toast.success('Welcome to the NexaBank demo', 'You’re signed in as Aarav Sharma.');
     await this.router.navigateByUrl('/app/dashboard');
   }

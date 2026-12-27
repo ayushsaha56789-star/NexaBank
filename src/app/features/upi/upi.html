@@ -194,41 +194,43 @@
     </article>
 
     <div class="side">
-      <!-- UPI Lite -->
-      <article class="card lite">
-        <div class="lite-head">
-          <span class="icon-tile solid"><nx-icon name="zap" [size]="20" /></span>
-          <div class="grow">
-            <h3 class="card-title">UPI Lite <span class="badge glow">PIN-free</span></h3>
-            <p class="card-sub">Instant payments up to {{ limits.litePinFree | inr: 'whole' }} without a PIN</p>
+      @if (liteOn) {
+        <!-- UPI Lite -->
+        <article class="card lite">
+          <div class="lite-head">
+            <span class="icon-tile solid"><nx-icon name="zap" [size]="20" /></span>
+            <div class="grow">
+              <h3 class="card-title">UPI Lite <span class="badge glow">PIN-free</span></h3>
+              <p class="card-sub">Instant payments up to {{ limits.litePinFree | inr: 'whole' }} without a PIN</p>
+            </div>
           </div>
-        </div>
-        <div class="lite-bal">
-          <span class="num big"><nx-money [value]="liteBalance()" [alwaysVisible]="true" /></span>
-          <span class="muted">of {{ limits.liteMax | inr: 'whole' }}</span>
-        </div>
-        <div class="progress thin"><span [style.width.%]="(liteBalance() / limits.liteMax) * 100"></span></div>
-        <div class="lite-actions">
-          @for (a of topupAmounts; track a) {
-            <button class="chip" (click)="startTopup(a)" [disabled]="liteBalance() + a > limits.liteMax">+ ₹{{ a.toLocaleString('en-IN') }}</button>
-          }
-          <button class="btn btn-tint btn-sm" (click)="startTopup()"><nx-icon name="plus" [size]="15" /> Top up</button>
-        </div>
-        @if (liteHistory().length) {
-          <div class="lite-hist">
-            @for (h of liteHistory().slice(0, 3); track h.id) {
-              <div class="lh">
-                <nx-icon [name]="h.type === 'credit' ? 'arrow-down-left' : 'arrow-up-right'" [size]="14" />
-                <span class="grow truncate">{{ h.title }}</span>
-                <span class="muted">{{ h.date | ago }}</span>
-                <b class="num" [class.pos]="h.type === 'credit'"><nx-money [value]="h.type === 'credit' ? h.amount : -h.amount" [sign]="true" [animate]="false" /></b>
-              </div>
+          <div class="lite-bal">
+            <span class="num big"><nx-money [value]="liteBalance()" [alwaysVisible]="true" /></span>
+            <span class="muted">of {{ limits.liteMax | inr: 'whole' }}</span>
+          </div>
+          <div class="progress thin"><span [style.width.%]="(liteBalance() / limits.liteMax) * 100"></span></div>
+          <div class="lite-actions">
+            @for (a of topupAmounts; track a) {
+              <button class="chip" (click)="startTopup(a)" [disabled]="liteBalance() + a > limits.liteMax">+ ₹{{ a.toLocaleString('en-IN') }}</button>
             }
+            <button class="btn btn-tint btn-sm" (click)="startTopup()"><nx-icon name="plus" [size]="15" /> Top up</button>
           </div>
-        } @else {
-          <p class="lite-tip muted">Load money once, then tap and pay for chai, auto rides and groceries in a second.</p>
-        }
-      </article>
+          @if (liteHistory().length) {
+            <div class="lite-hist">
+              @for (h of liteHistory().slice(0, 3); track h.id) {
+                <div class="lh">
+                  <nx-icon [name]="h.type === 'credit' ? 'arrow-down-left' : 'arrow-up-right'" [size]="14" />
+                  <span class="grow truncate">{{ h.title }}</span>
+                  <span class="muted">{{ h.date | ago }}</span>
+                  <b class="num" [class.pos]="h.type === 'credit'"><nx-money [value]="h.type === 'credit' ? h.amount : -h.amount" [sign]="true" [animate]="false" /></b>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="lite-tip muted">Load money once, then tap and pay for chai, auto rides and groceries in a second.</p>
+          }
+        </article>
+      }
 
       <!-- Limits -->
       <article class="card limits">
@@ -351,7 +353,7 @@
             @for (a of store.liquidAccounts(); track a.id) {
               <option [value]="a.id" [selected]="a.id === source()">{{ a.name }} {{ a.number | mask }} · {{ a.balance | inr: 'whole' }}</option>
             }
-            @if (flow() === 'pay') {
+            @if (flow() === 'pay' && liteOn) {
               <option value="lite" [selected]="source() === 'lite'" [disabled]="liteBalance() <= 0">
                 UPI Lite · {{ liteBalance() | inr: 'whole' }} (no PIN up to ₹{{ limits.litePinFree }})
               </option>

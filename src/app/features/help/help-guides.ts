@@ -68,7 +68,7 @@ export const ARTICLE_STEPS: Record<string, string[]> = {
   fd: [
     'Open Savings & Goals.',
     'Choose “Open FD”.',
-    'Enter the deposit amount (from ₹5,000) and pick a tenure.',
+    'Enter the deposit amount (from ₹10,000) and pick a tenure.',
     'Check the maturity amount in the calculator, then confirm.',
   ],
   goals: ['Open Savings & Goals and choose “New goal”.', 'Name it, set a target amount and date.', 'Add money any time — progress updates instantly.'],
@@ -204,7 +204,7 @@ export const HELP_GUIDES: HelpGuide[] = [
     steps: [
       { title: 'Open Savings & Goals', detail: 'Your deposits are listed under “Your fixed deposits”.' },
       { title: 'Choose “Open FD”', detail: 'The fixed deposit calculator opens.' },
-      { title: 'Set amount and tenure', detail: 'Start from ₹5,000. The rate and maturity amount update as you go.' },
+      { title: 'Set amount and tenure', detail: 'Start from ₹10,000. The rate and maturity amount update as you go.' },
       { title: 'Pick the account and nominee', detail: 'Money is moved from the account you choose.' },
       { title: 'Confirm', detail: 'Your FD appears immediately with its maturity date.' },
     ],

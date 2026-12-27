@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { BankingError } from '../../core/api/mock-banking.api';
+import { API_CONFIG } from '../../core/api/api.config';
+import { BankingError } from '../../core/api/banking.api';
 import { Payee, Transaction, UpiContact } from '../../core/models/banking.models';
-import { AuthService } from '../../core/services/auth.service';
+import { AuthService, PinCheck } from '../../core/services/auth.service';
 import { BankStore } from '../../core/services/bank.store';
 import { StorageService } from '../../core/services/storage.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -83,6 +84,12 @@ export default class UpiPage {
   protected readonly topupAmounts = [500, 1000, 2000];
   protected readonly limits = { perTxn: PER_TXN_LIMIT, daily: DAILY_LIMIT, liteMax: LITE_WALLET_MAX, litePinFree: LITE_PIN_FREE };
 
+  /**
+   * UPI Lite is a wallet kept in this browser, so it exists in the demo (mock mode) only.
+   * With the real backend, money can't sit outside the ledger, and UPI to your own ID is refused.
+   */
+  protected readonly liteOn = inject(API_CONFIG).mode !== 'http';
+
   // ── Persisted demo state ──
   protected readonly liteBalance = this.storage.persisted<number>('upiLite', 0);
   protected readonly liteHistory = this.storage.persisted<LiteEntry[]>('upiLiteHistory', []);
@@ -153,7 +160,7 @@ export default class UpiPage {
 
   protected readonly fromAccount = computed(() => this.store.accountById(this.source()) ?? this.store.primaryAccount());
   protected readonly liteEligible = computed(
-    () => this.flow() === 'pay' && this.amount() > 0 && this.amount() <= LITE_PIN_FREE && this.liteBalance() >= this.amount(),
+    () => this.liteOn && this.flow() === 'pay' && this.amount() > 0 && this.amount() <= LITE_PIN_FREE && this.liteBalance() >= this.amount(),
   );
   protected readonly amountIssue = computed(() => {
     const a = this.amount();
@@ -258,7 +265,7 @@ export default class UpiPage {
     if (!this.vpaValid() || this.verifying()) return;
     const id = this.vpa().toLowerCase();
     if (id === this.upiId().toLowerCase()) {
-      this.toast.info('That’s your own UPI ID', 'Use UPI Lite or Transfers to move money between your accounts.');
+      this.toast.info('That’s your own UPI ID', this.liteOn ? 'Use UPI Lite or Transfers to move money between your accounts.' : 'Use Transfers to move money between your accounts.');
       return;
     }
     this.verifying.set(true);
@@ -337,9 +344,17 @@ export default class UpiPage {
   }
 
   protected async onPin(pin: string): Promise<void> {
-    if (!this.auth.checkPin(pin)) {
+    let check: PinCheck;
+    try {
+      check = await this.auth.verifyPin(pin, 'PAYMENT');
+    } catch (e) {
+      this.pad()?.reject();
+      this.pinError.set((e as Error).message);
+      return;
+    }
+    if (!check.ok) {
       this.pinTries.update((n) => n + 1);
-      const left = 3 - this.pinTries();
+      const left = check.attemptsLeft ?? 3 - this.pinTries();
       this.pad()?.reject();
       if (left <= 0) {
         this.pinError.set('');

@@ -86,24 +86,27 @@
 
                 @if (editing()) {
                   <form class="pf-form" (submit)="$event.preventDefault(); saveProfile()" novalidate>
+                    @if (remote) {
+                      <div class="callout"><nx-icon name="lock-keyhole" [size]="16" /><span>Your name, email and mobile number are verified with your KYC, so they can't be changed here. To update them, visit a branch or call 1800 000 0000.</span></div>
+                    }
                     <div class="grid-2">
                       <label class="field">
                         <span class="label">First name</span>
-                        <input id="pf-first" class="input" autocomplete="given-name" [value]="draft().firstName" (input)="setField('firstName', $event)" [class.invalid]="touched() && errors().firstName" />
+                        <input id="pf-first" class="input" autocomplete="given-name" [readOnly]="remote" [value]="draft().firstName" (input)="setField('firstName', $event)" [class.invalid]="touched() && errors().firstName" />
                         @if (touched() && errors().firstName) {
                           <span class="error">{{ errors().firstName }}</span>
                         }
                       </label>
                       <label class="field">
                         <span class="label">Last name</span>
-                        <input class="input" autocomplete="family-name" [value]="draft().lastName" (input)="setField('lastName', $event)" [class.invalid]="touched() && errors().lastName" />
+                        <input class="input" autocomplete="family-name" [readOnly]="remote" [value]="draft().lastName" (input)="setField('lastName', $event)" [class.invalid]="touched() && errors().lastName" />
                         @if (touched() && errors().lastName) {
                           <span class="error">{{ errors().lastName }}</span>
                         }
                       </label>
                       <label class="field">
                         <span class="label">Email</span>
-                        <input class="input" type="email" autocomplete="email" [value]="draft().email" (input)="setField('email', $event)" [class.invalid]="touched() && errors().email" />
+                        <input class="input" type="email" autocomplete="email" [readOnly]="remote" [value]="draft().email" (input)="setField('email', $event)" [class.invalid]="touched() && errors().email" />
                         @if (touched() && errors().email) {
                           <span class="error">{{ errors().email }}</span>
                         }
@@ -112,7 +115,7 @@
                         <span class="label">Mobile number</span>
                         <div class="input-wrap prefixed">
                           <span class="prefix">+91</span>
-                          <input class="input" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" [value]="draft().phone" (input)="setField('phone', $event)" [class.invalid]="touched() && errors().phone" />
+                          <input class="input" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" [readOnly]="remote" [value]="draft().phone" (input)="setField('phone', $event)" [class.invalid]="touched() && errors().phone" />
                         </div>
                         @if (touched() && errors().phone) {
                           <span class="error">{{ errors().phone }}</span>
@@ -120,7 +123,7 @@
                       </label>
                       <label class="field span-2">
                         <span class="label">Address</span>
-                        <input class="input" autocomplete="street-address" [value]="draft().address" (input)="setField('address', $event)" [class.invalid]="touched() && errors().address" />
+                        <input id="pf-address" class="input" autocomplete="street-address" [value]="draft().address" (input)="setField('address', $event)" [class.invalid]="touched() && errors().address" />
                         @if (touched() && errors().address) {
                           <span class="error">{{ errors().address }}</span>
                         }
@@ -165,9 +168,11 @@
                       <span class="meta">PAN</span>
                       <strong class="num">{{ maskedPan() }}</strong>
                     </div>
-                    <button class="icon-btn sm" (click)="showPan.set(!showPan())" [attr.aria-label]="showPan() ? 'Hide PAN' : 'Show PAN'" [nxTooltip]="showPan() ? 'Hide' : 'Show'">
-                      <nx-icon [name]="showPan() ? 'eye-off' : 'eye'" [size]="15" />
-                    </button>
+                    @if (!remote) {
+                      <button class="icon-btn sm" (click)="showPan.set(!showPan())" [attr.aria-label]="showPan() ? 'Hide PAN' : 'Show PAN'" [nxTooltip]="showPan() ? 'Hide' : 'Show'">
+                        <nx-icon [name]="showPan() ? 'eye-off' : 'eye'" [size]="15" />
+                      </button>
+                    }
                   </div>
                   <div class="id-tile">
                     <span class="icon-tile sm"><nx-icon name="shield-check" [size]="16" /></span>
@@ -425,15 +430,31 @@
                 <div class="grow">
                   <strong>MPIN</strong>
                   <span class="meta">
-                    @if (sec().pinChangedAt; as at) {
+                    @if (mpinMissing()) {
+                      Not set yet. You need one to pay and manage your cards.
+                    } @else if (sec().pinChangedAt; as at) {
                       Changed {{ at | date: 'd MMM y' }}
                     } @else {
                       4-digit PIN for payments and card controls
                     }
                   </span>
                 </div>
-                <button class="btn btn-secondary btn-sm" (click)="openPin()">Change</button>
+                @if (mpinMissing()) {
+                  <button class="btn btn-primary btn-sm" (click)="setUpPin()">Set MPIN</button>
+                } @else {
+                  <button class="btn btn-secondary btn-sm" (click)="openPin()">Change</button>
+                }
               </div>
+              @if (remote) {
+                <div class="set-row">
+                  <span class="icon-tile sm"><nx-icon name="lock" [size]="16" /></span>
+                  <div class="grow">
+                    <strong>Password</strong>
+                    <span class="meta">Used to sign in. Changing it signs out your other devices.</span>
+                  </div>
+                  <button class="btn btn-secondary btn-sm" (click)="openPassword()">Change</button>
+                </div>
+              }
               <div class="set-row">
                 <span class="icon-tile sm"><nx-icon name="smartphone" [size]="16" /></span>
                 <div class="grow">
@@ -473,10 +494,24 @@
               <div class="card-head">
                 <div>
                   <h3>Where you’re signed in</h3>
-                  <p class="muted sm">{{ sec().devices.length }} {{ sec().devices.length === 1 ? 'device' : 'devices' }}. Don’t recognise one? Sign it out.</p>
+                  @if (devicesLoading()) {
+                    <p class="muted sm">Loading your devices…</p>
+                  } @else {
+                    <p class="muted sm">{{ devices().length }} {{ devices().length === 1 ? 'device' : 'devices' }}. Don’t recognise one? Sign it out.</p>
+                  }
                 </div>
               </div>
-              @for (d of sec().devices; track d.id) {
+              @if (devicesError()) {
+                <div class="set-row">
+                  <span class="icon-tile sm"><nx-icon name="circle-alert" [size]="16" /></span>
+                  <div class="grow">
+                    <strong>Couldn’t load your devices</strong>
+                    <span class="meta">{{ devicesError() }}</span>
+                  </div>
+                  <button class="btn btn-secondary btn-sm" (click)="loadDevices()">Try again</button>
+                </div>
+              }
+              @for (d of devices(); track d.id) {
                 <div class="set-row device" animate.leave="anim-fade-out">
                   <span class="icon-tile sm" [class.solid]="d.current"><nx-icon [name]="deviceIcon(d)" [size]="16" /></span>
                   <div class="grow">
@@ -620,7 +655,10 @@
     @switch (pinStep()) {
       @case ('old') {
         <nx-pin-pad label="Enter your current MPIN" (completed)="onPin($event)" />
-        <p class="subtle sm center">Demo MPIN is <span class="num">{{ sec().pin ? 'the one you set' : demoPin }}</span>. Payments use it too.</p>
+        <p class="subtle sm center">Demo MPIN is <span class="num">{{ demoPinHint() }}</span>. Payments use it too.</p>
+        @if (remote) {
+          <button type="button" class="link-btn sm forgot-pin" (click)="forgotPin()">Forgot MPIN?</button>
+        }
       }
       @case ('new') {
         <nx-pin-pad label="Choose a new 4-digit MPIN" (completed)="onPin($event)" />
@@ -647,6 +685,56 @@
       <button class="btn btn-primary btn-block" (click)="pinOpen.set(false)">Done</button>
     </div>
   }
+</nx-modal>
+
+<!-- Change password (http mode) -->
+<nx-modal [(open)]="pwOpen" title="Change password" subtitle="Your other devices will be signed out." icon="lock" size="sm" [closable]="!pwBusy()">
+  <form class="pw-form" (submit)="$event.preventDefault(); savePassword()" novalidate>
+    <div class="field">
+      <label for="pw-current">Current password</label>
+      <div class="input-wrap">
+        <nx-icon name="lock" [size]="18" />
+        <input id="pw-current" class="input has-suffix" [type]="pwShow() ? 'text' : 'password'" autocomplete="current-password" [value]="pwCurrent()" (input)="setPw(pwCurrent, $event)" [class.invalid]="!!pwErrors().current" />
+        <button type="button" class="icon-btn sm suffix" (click)="pwShow.update((v) => !v)" [attr.aria-label]="pwShow() ? 'Hide passwords' : 'Show passwords'"><nx-icon [name]="pwShow() ? 'eye-off' : 'eye'" [size]="18" /></button>
+      </div>
+      @if (pwErrors().current; as m) {
+        <span class="error" role="alert"><nx-icon name="circle-alert" [size]="13" /> {{ m }}</span>
+      }
+    </div>
+    <div class="field">
+      <label for="pw-new">New password</label>
+      <div class="input-wrap">
+        <nx-icon name="lock-keyhole" [size]="18" />
+        <input id="pw-new" class="input" [type]="pwShow() ? 'text' : 'password'" autocomplete="new-password" placeholder="At least 8 characters" [value]="pwNew()" (input)="setPw(pwNew, $event)" [class.invalid]="!!pwErrors().next" />
+      </div>
+      @if (pwErrors().next; as m) {
+        <span class="error" role="alert"><nx-icon name="circle-alert" [size]="13" /> {{ m }}</span>
+      }
+    </div>
+    <div class="field">
+      <label for="pw-confirm">Confirm new password</label>
+      <div class="input-wrap">
+        <nx-icon name="lock-keyhole" [size]="18" />
+        <input id="pw-confirm" class="input" [type]="pwShow() ? 'text' : 'password'" autocomplete="new-password" placeholder="Type it again" [value]="pwConfirm()" (input)="setPw(pwConfirm, $event)" [class.invalid]="!!pwErrors().confirm" />
+      </div>
+      @if (pwErrors().confirm; as m) {
+        <span class="error" role="alert"><nx-icon name="circle-alert" [size]="13" /> {{ m }}</span>
+      }
+    </div>
+    @if (pwErrors().form; as m) {
+      <div class="callout warn" role="alert"><nx-icon name="triangle-alert" [size]="18" /><span>{{ m }}</span></div>
+    }
+    <div class="pw-actions">
+      <button type="button" class="btn btn-ghost" [disabled]="pwBusy()" (click)="pwOpen.set(false)">Cancel</button>
+      <button type="submit" class="btn btn-primary" [disabled]="pwBusy()">
+        @if (pwBusy()) {
+          <span class="spinner"></span> Saving…
+        } @else {
+          Change password
+        }
+      </button>
+    </div>
+  </form>
 </nx-modal>
 
 <!-- Turn off 2FA -->

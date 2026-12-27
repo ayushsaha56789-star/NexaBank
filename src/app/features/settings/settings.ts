@@ -3,7 +3,9 @@ import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, injec
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { UserProfile } from '../../core/models/banking.models';
-import { AuthService, DEMO_CREDENTIALS } from '../../core/services/auth.service';
+import { API_CONFIG } from '../../core/api/api.config';
+import { BankingError } from '../../core/api/banking.api';
+import { AuthService, AuthSession, DEMO_CREDENTIALS } from '../../core/services/auth.service';
 import { BankStore } from '../../core/services/bank.store';
 import { I18nService, LANGUAGES, Lang } from '../../core/services/i18n.service';
 import { CHECKLIST, OnboardingService } from '../../core/services/onboarding.service';
@@ -15,6 +17,7 @@ import { TooltipDirective } from '../../shared/directives/tooltip.directive';
 import { Avatar } from '../../shared/ui/avatar';
 import { Icon } from '../../shared/ui/icon';
 import { Modal } from '../../shared/ui/modal';
+import { isWeakPin } from '../../shared/ui/mpin-setup-outlet';
 import { PinPad } from '../../shared/ui/pin-pad';
 import { copyText } from '../../shared/utils/files';
 
@@ -80,7 +83,7 @@ interface Device {
 }
 
 interface SecurityPrefs {
-  /** Demo only: a changed MPIN is stored here; AuthService.checkPin reads it for cards, transfers and UPI. */
+  /** Mock mode only: a changed MPIN is stored here; AuthService.verifyPin reads it for cards, transfers and UPI. */
   pin: string | null;
   pinChangedAt: string | null;
   twoFactor: boolean;
@@ -109,6 +112,24 @@ const SECURITY_DEFAULTS = (): SecurityPrefs => ({
 const DEMO_DATA_KEYS = ['bank', 'cards:blocked', 'savings-rules', 'upiLite', 'upiLiteHistory', 'upiRequests', 'assistant:chat', 'settings:notifications', 'settings:security'];
 
 type PinStep = 'old' | 'new' | 'confirm' | 'done';
+
+/** Http mode: a server session (GET /me/sessions) shown like the demo devices. */
+const toDevice = (s: AuthSession): Device => ({
+  id: s.id,
+  name: s.device,
+  // The server labels devices "<Browser> on <OS>", e.g. "Safari on iOS".
+  kind: /android|\bios\b|iphone|ipad|mobile|\bapp\b/i.test(s.device) ? 'smartphone' : 'laptop',
+  place: s.ip ? `IP ${s.ip}` : 'Location unknown',
+  lastActive: s.lastSeenAt,
+  current: s.current,
+});
+
+interface PasswordErrors {
+  current?: string;
+  next?: string;
+  confirm?: string;
+  form?: string;
+}
 
 interface ProfileDraft {
   firstName: string;
@@ -181,6 +202,8 @@ export default class SettingsPage {
   });
   protected readonly maskedPan = computed(() => {
     const pan = this.profile()?.pan ?? '';
+    // The backend only ever sends the PAN masked.
+    if (this.remote) return pan;
     return this.showPan() ? pan : pan.slice(0, 2) + '•••••' + pan.slice(-3);
   });
   protected readonly age = computed(() => {
@@ -209,7 +232,12 @@ export default class SettingsPage {
 
   // ── Security ──
   protected readonly sec = this.storage.persisted<SecurityPrefs>('settings:security', SECURITY_DEFAULTS());
-  protected readonly otherDevices = computed(() => this.sec().devices.filter((d) => !d.current));
+  /** Http mode: the server's sessions, null until loaded. Mock mode keeps the demo list in `sec`. */
+  private readonly remoteDevices = signal<Device[] | null>(null);
+  protected readonly devicesError = signal('');
+  protected readonly devices = computed(() => (this.remote ? (this.remoteDevices() ?? []) : this.sec().devices));
+  protected readonly devicesLoading = computed(() => this.remote && this.remoteDevices() === null && !this.devicesError());
+  protected readonly otherDevices = computed(() => this.devices().filter((d) => !d.current));
   protected readonly lastLogin = computed(() => this.auth.session()?.loggedInAt ?? null);
   protected readonly securityScore = computed(() => {
     const s = this.sec();
@@ -226,9 +254,25 @@ export default class SettingsPage {
   protected readonly pinError = signal('');
   protected readonly pinAttempts = signal(0);
   private newPin = '';
+  private oldPin = '';
+  /** Http mode: the backend checks the MPIN and keeps KYC details (name, email, phone, PAN) locked. */
+  protected readonly remote = inject(API_CONFIG).mode === 'http';
   private readonly pad = viewChild(PinPad);
   private readonly padEl = viewChild(PinPad, { read: ElementRef });
-  protected readonly demoPin = DEMO_CREDENTIALS.pin;
+  /** Hint under the PIN pad. Http mode can't know whether the server-side MPIN was changed. */
+  protected readonly demoPinHint = computed(() => (this.remote ? this.auth.pinHint() : this.sec().pin ? 'the one you set' : DEMO_CREDENTIALS.pin));
+
+  /** Http mode, an account without an MPIN yet (a new customer outside the demo). */
+  protected readonly mpinMissing = computed(() => this.remote && this.auth.mpinSet() === false);
+
+  // Change password (http mode)
+  protected readonly pwOpen = signal(false);
+  protected readonly pwCurrent = signal('');
+  protected readonly pwNew = signal('');
+  protected readonly pwConfirm = signal('');
+  protected readonly pwShow = signal(false);
+  protected readonly pwBusy = signal(false);
+  protected readonly pwErrors = signal<PasswordErrors>({});
 
   protected readonly twoFaOffOpen = signal(false);
   protected readonly signOutAllOpen = signal(false);
@@ -241,6 +285,8 @@ export default class SettingsPage {
   protected readonly checklistTotal = CHECKLIST.length;
 
   constructor() {
+    if (this.remote) void this.loadDevices();
+
     // Load the profile into the edit form whenever we are not mid-edit.
     effect(() => {
       const p = this.profile();
@@ -289,7 +335,7 @@ export default class SettingsPage {
     const p = this.profile();
     if (p) this.resetDraft(p);
     this.editing.set(true);
-    setTimeout(() => document.getElementById('pf-first')?.focus(), 50);
+    setTimeout(() => document.getElementById(this.remote ? 'pf-address' : 'pf-first')?.focus(), 50);
   }
 
   protected cancelEdit(): void {
@@ -414,30 +460,34 @@ export default class SettingsPage {
     this.pinError.set('');
     this.pinAttempts.set(0);
     this.newPin = '';
+    this.oldPin = '';
     this.pinOpen.set(true);
   }
 
-  protected onPin(pin: string): void {
+  protected async onPin(pin: string): Promise<void> {
     const step = this.pinStep();
-    const currentPin = this.sec().pin ?? DEMO_CREDENTIALS.pin;
     if (step === 'old') {
-      if (pin !== currentPin) {
+      // Http mode: PUT /me/mpin checks the current PIN at the end, so a wrong one counts once.
+      const check = this.remote ? { ok: true, attemptsLeft: undefined } : await this.auth.verifyPin(pin, 'PAYMENT');
+      if (!check.ok) {
         const tries = this.pinAttempts() + 1;
         this.pinAttempts.set(tries);
         this.pad()?.reject();
-        if (tries >= 3) {
+        const left = check.attemptsLeft ?? 3 - tries;
+        if (left <= 0) {
           this.pinOpen.set(false);
           this.toast.error('Too many wrong attempts', 'For your safety, try again in a little while.');
         } else {
-          this.pinError.set(`That’s not your current MPIN. ${3 - tries} ${3 - tries === 1 ? 'try' : 'tries'} left.`);
+          this.pinError.set(`That’s not your current MPIN. ${left} ${left === 1 ? 'try' : 'tries'} left.`);
         }
         return;
       }
+      this.oldPin = pin;
       this.pinError.set('');
       this.pinStep.set('new');
     } else if (step === 'new') {
-      const weak = /^(\d)\1{3}$/.test(pin) || '0123456789'.includes(pin) || '9876543210'.includes(pin);
-      if (pin === currentPin) {
+      const weak = isWeakPin(pin);
+      if (pin === this.oldPin) {
         this.pad()?.reject();
         this.pinError.set('Choose a PIN different from your current one.');
         return;
@@ -458,11 +508,118 @@ export default class SettingsPage {
         this.newPin = '';
         return;
       }
-      this.sec.update((s) => ({ ...s, pin, pinChangedAt: new Date().toISOString() }));
+      try {
+        await this.auth.changePin(this.oldPin, pin);
+      } catch (e) {
+        this.pad()?.reject();
+        this.newPin = '';
+        const err = e as Error;
+        const code = err instanceof BankingError ? err.code : undefined;
+        if (code === 'MPIN_INVALID') {
+          // The server only checks the current PIN now: back to step 1.
+          const left = (err as BankingError).details.attemptsLeft;
+          this.oldPin = '';
+          this.pinError.set(left === undefined ? 'That’s not your current MPIN.' : `That’s not your current MPIN. ${left} ${left === 1 ? 'try' : 'tries'} left.`);
+          this.pinStep.set('old');
+        } else if (code === 'MPIN_LOCKED') {
+          this.pinOpen.set(false);
+          this.toast.show('error', 'MPIN locked', err.message, { label: 'Reset MPIN', run: () => void this.forgotPin() });
+        } else if (code === 'MPIN_NOT_SET') {
+          this.pinOpen.set(false);
+          void this.setUpPin();
+        } else {
+          this.pinError.set((code === 'VALIDATION_FAILED' && (err as BankingError).details.fields?.['newMpin']) || err.message);
+          this.pinStep.set('new');
+        }
+        return;
+      }
+      // Http mode: the server holds the MPIN; only the date is kept here for the security score.
+      this.sec.update((s) => ({ ...s, pin: this.remote ? null : pin, pinChangedAt: new Date().toISOString() }));
+      this.oldPin = '';
       this.pinError.set('');
       this.pinStep.set('done');
       this.toast.success('MPIN changed', 'Use your new MPIN next time you sign in.');
       void this.store.notify({ kind: 'security', title: 'MPIN changed', body: 'Your NexaBank MPIN was changed from Settings. If this wasn’t you, block your account now.', link: '/app/settings?section=security' });
+    }
+  }
+
+  /** Http mode, no MPIN yet: password, then a new MPIN (POST /me/mpin). */
+  protected async setUpPin(): Promise<void> {
+    try {
+      await this.auth.setUpPin();
+    } catch {
+      return; // Cancelled, or the sheet already said why.
+    }
+    this.sec.update((s) => ({ ...s, pinChangedAt: new Date().toISOString() }));
+  }
+
+  /** "Forgot MPIN?": reset it with the account password. Also clears an MPIN lock. */
+  protected async forgotPin(): Promise<void> {
+    this.pinOpen.set(false);
+    try {
+      await this.auth.resetPin();
+    } catch {
+      return;
+    }
+    this.sec.update((s) => ({ ...s, pinChangedAt: new Date().toISOString() }));
+  }
+
+  // ── Password (http mode) ──
+  protected openPassword(): void {
+    this.pwCurrent.set('');
+    this.pwNew.set('');
+    this.pwConfirm.set('');
+    this.pwShow.set(false);
+    this.pwErrors.set({});
+    this.pwOpen.set(true);
+    setTimeout(() => document.getElementById('pw-current')?.focus(), 80);
+  }
+
+  protected setPw(sig: { set(v: string): void }, e: Event): void {
+    sig.set((e.target as HTMLInputElement).value);
+    this.pwErrors.set({});
+  }
+
+  protected async savePassword(): Promise<void> {
+    if (this.pwBusy()) return;
+    const current = this.pwCurrent();
+    const next = this.pwNew();
+    const errors: PasswordErrors = {};
+    if (!current) errors.current = 'Enter your current password.';
+    if (next.length < 8) errors.next = 'Use at least 8 characters.';
+    else if (next === current) errors.next = 'Choose a password different from your current one.';
+    if (!errors.next && this.pwConfirm() !== next) errors.confirm = 'The passwords don’t match.';
+    if (Object.keys(errors).length) {
+      this.pwErrors.set(errors);
+      return;
+    }
+    this.pwBusy.set(true);
+    try {
+      await this.auth.changePassword(current, next);
+    } catch (e) {
+      const err = e as Error;
+      const code = err instanceof BankingError ? err.code : undefined;
+      if (code === 'PASSWORD_INVALID') this.pwErrors.set({ current: err.message });
+      else if (code === 'VALIDATION_FAILED') this.pwErrors.set({ next: (err as BankingError).details.fields?.['newPassword'] ?? err.message });
+      else this.pwErrors.set({ form: err.message });
+      return;
+    } finally {
+      this.pwBusy.set(false);
+    }
+    this.pwOpen.set(false);
+    this.toast.success('Password changed', 'Your other devices were signed out.');
+    void this.store.notify({ kind: 'security', title: 'Password changed', body: 'Your other devices were signed out.', link: '/app/settings?section=security' });
+    void this.loadDevices();
+  }
+
+  // ── Devices ──
+  protected async loadDevices(): Promise<void> {
+    if (!this.remote) return;
+    this.devicesError.set('');
+    try {
+      this.remoteDevices.set((await this.auth.listSessions()).map(toDevice));
+    } catch (e) {
+      this.devicesError.set((e as Error).message);
     }
   }
 
@@ -487,7 +644,7 @@ export default class SettingsPage {
   protected setBiometric(on: boolean): void {
     this.sec.update((s) => ({ ...s, biometric: on }));
     this.toast.success(on ? 'Biometric login on' : 'Biometric login off', on ? 'Use your fingerprint or face to sign in on this device.' : undefined);
-    void this.store.notify({ kind: 'security', title: `Biometric login ${on ? 'enabled' : 'disabled'}`, body: `Changed on ${this.sec().devices.find((d) => d.current)?.name ?? 'this device'}.`, link: '/app/settings?section=security' });
+    void this.store.notify({ kind: 'security', title: `Biometric login ${on ? 'enabled' : 'disabled'}`, body: `Changed on ${this.devices().find((d) => d.current)?.name ?? 'this device'}.`, link: '/app/settings?section=security' });
   }
 
   protected setLoginAlerts(on: boolean): void {
@@ -495,16 +652,42 @@ export default class SettingsPage {
     this.toast.success(on ? 'Login alerts on' : 'Login alerts off');
   }
 
-  protected signOutDevice(d: Device): void {
-    this.sec.update((s) => ({ ...s, devices: s.devices.filter((x) => x.id !== d.id) }));
+  protected async signOutDevice(d: Device): Promise<void> {
+    if (this.remote) {
+      try {
+        await this.auth.revokeSession(d);
+      } catch (e) {
+        if (e instanceof BankingError && e.code === 'NOT_FOUND') {
+          // Already signed out (expired, or ended elsewhere): just show the fresh list.
+          void this.loadDevices();
+          return;
+        }
+        this.toast.error('Could not sign out that device', (e as Error).message);
+        return;
+      }
+      if (d.current) return; // This browser: already signed out and on the login page.
+      this.remoteDevices.update((l) => l && l.filter((x) => x.id !== d.id));
+    } else {
+      this.sec.update((s) => ({ ...s, devices: s.devices.filter((x) => x.id !== d.id) }));
+    }
     this.toast.success('Signed out', `${d.name} can no longer access your account.`);
     void this.store.notify({ kind: 'security', title: 'Device signed out', body: `${d.name} (${d.place}) was signed out from Settings.`, link: '/app/settings?section=security' });
   }
 
-  protected signOutOthers(): void {
+  protected async signOutOthers(): Promise<void> {
     const n = this.otherDevices().length;
     this.signOutAllOpen.set(false);
-    this.sec.update((s) => ({ ...s, devices: s.devices.filter((x) => x.current) }));
+    if (this.remote) {
+      try {
+        await this.auth.revokeOtherSessions();
+      } catch (e) {
+        this.toast.error('Could not sign out the other devices', (e as Error).message);
+        return;
+      }
+      this.remoteDevices.update((l) => l && l.filter((x) => x.current));
+    } else {
+      this.sec.update((s) => ({ ...s, devices: s.devices.filter((x) => x.current) }));
+    }
     this.toast.success(`Signed out of ${n} ${n === 1 ? 'device' : 'devices'}`, 'Only this browser is signed in now.');
     void this.store.notify({ kind: 'security', title: 'Signed out everywhere else', body: `${n} other ${n === 1 ? 'device was' : 'devices were'} signed out.`, link: '/app/settings?section=security' });
   }

@@ -11,9 +11,13 @@ import {
 } from '@angular/core';
 import { Icon } from './icon';
 
+/** How many modals are open, so the page stays locked until the last one closes. */
+let openModals = 0;
+
 /**
  * Accessible modal. Portals itself to <body>, locks scroll, closes on Esc /
- * backdrop, and becomes a bottom sheet on small screens.
+ * backdrop, and becomes a bottom sheet on small screens. Modals can stack: the one opened
+ * last is on top (e.g. the app-wide MPIN sheet over a screen's "Pay bill" sheet).
  *
  *   <nx-modal [(open)]="show" title="Pay bill" icon="receipt"> … <div modal-footer>…</div></nx-modal>
  */
@@ -160,6 +164,7 @@ export class Modal {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly doc = inject(DOCUMENT);
   private previousFocus: HTMLElement | null = null;
+  private locked = false;
 
   constructor() {
     this.doc.body.appendChild(this.host);
@@ -171,7 +176,9 @@ export class Modal {
     effect(() => {
       if (this.open()) {
         this.previousFocus = this.doc.activeElement as HTMLElement;
-        this.doc.body.style.overflow = 'hidden';
+        // Same z-index for every modal, so DOM order decides: move this one to the end.
+        if (this.doc.body.lastElementChild !== this.host) this.doc.body.appendChild(this.host);
+        this.lock();
         setTimeout(() => this.host.querySelector<HTMLElement>('.dialog')?.focus(), 30);
       } else {
         this.unlock();
@@ -180,8 +187,18 @@ export class Modal {
     });
   }
 
+  private lock(): void {
+    if (this.locked) return;
+    this.locked = true;
+    openModals++;
+    this.doc.body.style.overflow = 'hidden';
+  }
+
   private unlock(): void {
-    this.doc.body.style.overflow = '';
+    if (!this.locked) return;
+    this.locked = false;
+    openModals = Math.max(0, openModals - 1);
+    if (!openModals) this.doc.body.style.overflow = '';
   }
 
   dismiss(): void {

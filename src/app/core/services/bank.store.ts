@@ -1,11 +1,13 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
-import { BankingApi } from '../api/banking.api';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { API_CONFIG } from '../api/api.config';
+import { BankingApi, MoneyMovement } from '../api/banking.api';
 import {
   Account,
   AppNotification,
   BankCard,
   BankSnapshot,
   Biller,
+  CardSecrets,
   CategoryId,
   Payee,
   SavingsGoal,
@@ -18,6 +20,9 @@ import { AuthService } from './auth.service';
 import { categoryTotals, monthlySummary, pctChange, startOfMonth } from './insights';
 import { StorageService } from './storage.service';
 
+/** Alert kinds only the bank's server may create (http mode). */
+const SERVER_KINDS = new Set<AppNotification['kind']>(['credit', 'debit', 'security']);
+
 /**
  * Signal-based state for all banking data. Components read signals and call
  * methods here; the store talks to whichever {@link BankingApi} is provided.
@@ -26,6 +31,7 @@ import { StorageService } from './storage.service';
 export class BankStore {
   private readonly api = inject(BankingApi);
   private readonly auth = inject(AuthService);
+  private readonly remote = inject(API_CONFIG).mode === 'http';
 
   readonly ready = signal(false);
   readonly profile = signal<UserProfile | null>(null);
@@ -74,6 +80,18 @@ export class BankStore {
   readonly incomeChange = computed(() => pctChange(this.thisMonth()?.income ?? 0, this.lastMonth()?.income ?? 0));
   readonly categoriesThisMonth = computed(() => categoryTotals(this.transactions(), startOfMonth(0)));
 
+  constructor() {
+    // Signing out drops the cached load, so the next sign-in fetches that user's data.
+    // In http mode the previous customer's data is also cleared from memory straight away.
+    effect(() => {
+      if (this.auth.session()) return;
+      untracked(() => {
+        this.reset();
+        if (this.remote) this.clear();
+      });
+    });
+  }
+
   /** Load everything once after login. Safe to call repeatedly. */
   private loading?: Promise<void>;
   load(): Promise<void> {
@@ -87,11 +105,19 @@ export class BankStore {
     this.ready.set(false);
   }
 
+  private clear(): void {
+    this.profile.set(null);
+    for (const list of [this.accounts, this.transactions, this.payees, this.cards, this.billers, this.goals, this.upiContacts, this.notifications]) {
+      (list as { set(v: unknown[]): void }).set([]);
+    }
+    this.budgets.set({});
+  }
+
   private apply(s: BankSnapshot): void {
     const session = this.auth.session();
     let profile = s.profile;
-    // A freshly registered user sees the demo data under their own name.
-    if (session && session.email !== s.profile.email) {
+    // Mock mode: a freshly registered user sees the demo data under their own name.
+    if (!this.remote && session && session.email !== s.profile.email) {
       const [first, ...rest] = session.name.split(' ');
       profile = {
         ...profile,
@@ -125,6 +151,16 @@ export class BankStore {
   private prependTxn(t: Transaction) {
     this.transactions.update((list) => [t, ...list]);
   }
+  private applyMovement({ transaction, account }: MoneyMovement) {
+    this.patchAccount(account);
+    this.prependTxn(transaction);
+  }
+  private putCard(card: BankCard) {
+    this.cards.update((l) => l.map((c) => (c.id === card.id ? card : c)));
+  }
+  private putBiller(b: Biller) {
+    this.billers.update((l) => (l.some((x) => x.id === b.id) ? l.map((x) => (x.id === b.id ? b : x)) : [b, ...l]));
+  }
 
   async transfer(req: TransferRequest): Promise<Transaction> {
     const { transaction, account } = await this.api.transfer(req);
@@ -139,7 +175,7 @@ export class BankStore {
     const { transaction, account, biller } = await this.api.payBill({ billerId, amount, fromAccountId });
     this.patchAccount(account);
     this.prependTxn(transaction);
-    this.billers.update((l) => l.map((b) => (b.id === biller.id ? biller : b)));
+    this.putBiller(biller);
     void this.notify({ kind: 'debit', title: `${biller.provider} bill paid`, body: `₹${amount.toLocaleString('en-IN')} · Ref ${transaction.reference}`, link: '/app/bills' });
     return transaction;
   }
@@ -160,7 +196,7 @@ export class BankStore {
 
   async saveBiller(b: Biller): Promise<Biller> {
     const saved = await this.api.saveBiller(b);
-    this.billers.update((l) => (l.some((x) => x.id === saved.id) ? l.map((x) => (x.id === saved.id ? saved : x)) : [saved, ...l]));
+    this.putBiller(saved);
     return saved;
   }
 
@@ -176,15 +212,56 @@ export class BankStore {
     }
   }
 
+  /** Full number, CVV and expiry. Kept by the caller only while shown; never stored here. */
+  revealCard(cardId: string): Promise<CardSecrets> {
+    return this.api.revealCard(cardId);
+  }
+
+  async blockCard(cardId: string, reason: string): Promise<BankCard> {
+    const card = await this.api.blockCard(cardId, reason);
+    this.putCard(card);
+    return card;
+  }
+
+  async replaceCard(cardId: string): Promise<BankCard> {
+    const card = await this.api.replaceCard(cardId);
+    this.putCard(card);
+    return card;
+  }
+
+  /** Pays the credit card bill from a bank account. */
+  async payCard(cardId: string, amount: number, fromAccountId: string): Promise<Transaction> {
+    const res = await this.api.payCard(cardId, amount, fromAccountId);
+    this.applyMovement(res);
+    this.putCard(res.card);
+    if (res.biller) this.putBiller(res.biller);
+    void this.notify({ kind: 'debit', title: `${res.card.name} bill paid`, body: `₹${amount.toLocaleString('en-IN')} · Ref ${res.transaction.reference}`, link: '/app/cards' });
+    return res.transaction;
+  }
+
+  /** Turns all reward points into a statement credit. */
+  async redeemCard(cardId: string): Promise<{ value: number; points: number }> {
+    const { card, value, points } = await this.api.redeemCard(cardId);
+    this.putCard(card);
+    return { value, points };
+  }
+
   async saveGoal(g: SavingsGoal): Promise<SavingsGoal> {
     const saved = await this.api.saveGoal(g);
     this.goals.update((l) => (l.some((x) => x.id === saved.id) ? l.map((x) => (x.id === saved.id ? saved : x)) : [...l, saved]));
     return saved;
   }
 
-  async deleteGoal(id: string): Promise<void> {
-    await this.api.deleteGoal(id);
+  /** With `refundTo`, the goal's savings go back to that account. Returns the refund, if any. */
+  async deleteGoal(id: string, refundTo?: string): Promise<Transaction | null> {
+    const name = this.goals().find((g) => g.id === id)?.name ?? '';
+    const refund = await this.api.deleteGoal(id, refundTo);
     this.goals.update((l) => l.filter((g) => g.id !== id));
+    if (!refund) return null;
+    this.applyMovement(refund);
+    const amount = refund.transaction.amount;
+    void this.notify({ kind: 'credit', title: `₹${amount.toLocaleString('en-IN')} added`, body: `Credited to ${refund.account.name} from goal “${name}”.`, link: '/app/accounts' });
+    return refund.transaction;
   }
 
   async fundGoal(goalId: string, amount: number, fromAccountId: string): Promise<void> {
@@ -199,7 +276,7 @@ export class BankStore {
     this.patchAccount(account);
     this.prependTxn(transaction);
     this.accounts.update((l) => [...l, deposit]);
-    void this.notify({ kind: 'info', title: 'Fixed Deposit opened', body: `₹${amount.toLocaleString('en-IN')} for ${months} months at ${rate}% p.a.`, link: '/app/accounts' });
+    void this.notify({ kind: 'info', title: 'Fixed Deposit opened', body: `₹${amount.toLocaleString('en-IN')} for ${months} months at ${deposit.interestRate ?? rate}% p.a.`, link: '/app/accounts' });
     return deposit;
   }
 
@@ -215,9 +292,16 @@ export class BankStore {
 
   /**
    * Adds an in-app notification, unless the user turned that alert type (or the in-app channel)
-   * off in Settings → Notifications. Security and info alerts are always delivered.
+   * off in Settings → Notifications. Security and info alerts are always delivered. In http mode
+   * credit, debit and security alerts come from the server, so this only refreshes the list.
    */
   async notify(n: Omit<AppNotification, 'id' | 'time' | 'read'>): Promise<void> {
+    if (this.remote && SERVER_KINDS.has(n.kind)) {
+      // The server writes these itself, in the same transaction as the money move or the
+      // PIN/password change, and refuses them from the client (400). Just pick them up.
+      this.notifications.set(await this.api.getNotifications());
+      return;
+    }
     if (!this.wantsNotification(n.kind)) return;
     const full = await this.api.addNotification(n);
     this.notifications.update((l) => [full, ...l]);

@@ -1,4 +1,5 @@
 import { InjectionToken } from '@angular/core';
+import { environment } from '../../../environments/environment';
 
 /**
  * Where the app gets its banking data.
@@ -6,9 +7,9 @@ import { InjectionToken } from '@angular/core';
  * - `mock`: the LocalStorage demo backend ({@link MockBankingApi}). Default; needs no server.
  * - `http`: the Spring Boot REST API ({@link HttpBankingApi}) at `baseUrl`.
  *
- * To switch, change `mode` in {@link DEFAULT_API_CONFIG} (or provide `API_CONFIG` in app.config.ts).
- * In development, point `baseUrl` at `/api/v1` and add an Angular dev-server proxy to the
- * Spring Boot port, so the browser never needs CORS.
+ * The value comes from src/environments: `mock` by default, `http` in the `backend` configuration
+ * (`npm run start:backend`), where proxy.conf.json forwards /api to Spring Boot on port 8080,
+ * so the browser never needs CORS.
  */
 export interface ApiConfig {
   mode: 'mock' | 'http';
@@ -16,15 +17,9 @@ export interface ApiConfig {
   baseUrl: string;
 }
 
-export const DEFAULT_API_CONFIG: ApiConfig = {
-  mode: 'mock',
-  baseUrl: '/api/v1',
-};
+export const DEFAULT_API_CONFIG: ApiConfig = environment.api;
 
 export const API_CONFIG = new InjectionToken<ApiConfig>('API_CONFIG', {
   providedIn: 'root',
   factory: () => DEFAULT_API_CONFIG,
 });
-
-/** LocalStorage key (via StorageService) holding the JWT issued by the backend. */
-export const TOKEN_KEY = 'token';

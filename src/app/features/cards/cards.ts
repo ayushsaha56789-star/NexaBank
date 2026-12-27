@@ -2,16 +2,15 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CATEGORIES } from '../../core/data/categories';
-import { BankCard, Biller, CardControls, Transaction } from '../../core/models/banking.models';
-import { AuthService } from '../../core/services/auth.service';
+import { BankCard, CardControls, CardSecrets, MIN_REDEEM_POINTS, REWARD_POINT_VALUE, Transaction } from '../../core/models/banking.models';
+import { AuthService, PinCheck } from '../../core/services/auth.service';
 import { BankStore } from '../../core/services/bank.store';
 import { OnboardingService } from '../../core/services/onboarding.service';
-import { StorageService } from '../../core/services/storage.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ProgressRing } from '../../shared/charts/progress-ring';
 import { TooltipDirective } from '../../shared/directives/tooltip.directive';
 import { formatINR } from '../../shared/pipes/inr.pipe';
-import { BankCardVisual, demoCardNumber } from '../../shared/ui/bank-card';
+import { BankCardVisual } from '../../shared/ui/bank-card';
 import { Icon } from '../../shared/ui/icon';
 import { Modal } from '../../shared/ui/modal';
 import { Money } from '../../shared/ui/money';
@@ -44,11 +43,8 @@ type BlockReason = (typeof BLOCK_REASONS)[number];
 /** Card details stay visible for this long after a PIN check. */
 const REVEAL_SECONDS = 30;
 /** Value of one reward point when redeemed as statement credit. */
-const POINT_VALUE = 0.25;
-const MIN_REDEEM = 500;
-
-/** Same deterministic, Luhn-invalid demo number the shared card visual draws. */
-const fullNumber = (c: BankCard): string => demoCardNumber(c);
+const POINT_VALUE = REWARD_POINT_VALUE;
+const MIN_REDEEM = MIN_REDEEM_POINTS;
 
 @Component({
   selector: 'nx-cards',
@@ -61,7 +57,6 @@ export default class CardsPage {
   protected readonly store = inject(BankStore);
   private readonly toast = inject(ToastService);
   private readonly onboarding = inject(OnboardingService);
-  private readonly storage = inject(StorageService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -82,15 +77,11 @@ export default class CardsPage {
   protected readonly cards = this.store.cards;
   protected readonly card = computed<BankCard | undefined>(() => this.cards()[Math.min(this.index(), this.cards().length - 1)]);
 
-  /** Blocked cards (lost / stolen). Kept per card id until a replacement is activated. */
-  protected readonly blocked = this.storage.persisted<Record<string, { reason: BlockReason; on: string }>>('cards:blocked', {});
-  protected readonly isBlocked = computed(() => {
-    const c = this.card();
-    return !!c && !!this.blocked()[c.id];
-  });
+  /** Blocked cards (lost / stolen) stay blocked until a replacement is activated. */
+  protected readonly isBlocked = computed(() => this.card()?.status === 'blocked');
   protected readonly blockInfo = computed(() => {
     const c = this.card();
-    return c ? this.blocked()[c.id] : undefined;
+    return c?.status === 'blocked' ? { reason: c.blockedReason ?? 'Blocked', on: c.blockedOn ?? '' } : undefined;
   });
 
   protected readonly flipped = signal(false);
@@ -98,11 +89,11 @@ export default class CardsPage {
   protected readonly revealed = computed(() => !!this.card() && this.revealedId() === this.card()!.id);
   protected readonly revealLeft = signal(0);
   private revealTimer: ReturnType<typeof setInterval> | undefined;
+  /** Number, CVV and expiry fetched after the PIN check. Held in memory only while shown. */
+  protected readonly secret = signal<(CardSecrets & { id: string }) | null>(null);
+  protected readonly shownSecret = computed(() => (this.revealed() && this.secret()?.id === this.card()?.id ? this.secret() : null));
 
-  protected readonly number = computed(() => {
-    const c = this.card();
-    return c ? fullNumber(c).replace(/(\d{4})(?=\d)/g, '$1 ') : '';
-  });
+  protected readonly number = computed(() => (this.shownSecret()?.number ?? '').replace(/\s/g, '').replace(/(\d{4})(?=\d)/g, '$1 '));
 
   protected readonly kindLabel = (c: BankCard) => ({ credit: 'Credit card', debit: 'Debit card', virtual: 'Virtual card' })[c.kind];
 
@@ -313,15 +304,25 @@ export default class CardsPage {
     this.pinPurpose.set(purpose);
     this.pinError.set('');
     this.attempts = 0;
+    // The pad outlives the sheet (projected content), so drop the last PIN or it opens full.
+    this.pad()?.clear();
     this.pinOpen.set(true);
     setTimeout(() => (document.querySelector('.pin-modal nx-pin-pad') as HTMLElement | null)?.focus(), 80);
   }
 
   protected async onPin(pin: string): Promise<void> {
-    if (!this.auth.checkPin(pin)) {
+    let check: PinCheck;
+    try {
+      check = await this.auth.verifyPin(pin, this.pinPurpose() === 'block' ? 'CARD_BLOCK' : 'CARD_REVEAL');
+    } catch (e) {
+      this.pad()?.reject();
+      this.pinError.set((e as Error).message);
+      return;
+    }
+    if (!check.ok) {
       this.attempts++;
       this.pad()?.reject();
-      const left = 3 - this.attempts;
+      const left = check.attemptsLeft ?? 3 - this.attempts;
       if (left <= 0) {
         this.pinOpen.set(false);
         this.toast.error('Too many wrong attempts', 'For your security, try again in a moment.');
@@ -332,6 +333,18 @@ export default class CardsPage {
     }
     this.pinError.set('');
     if (this.pinPurpose() !== 'block') {
+      const c = this.card();
+      if (!c) return;
+      this.pinBusy.set(true);
+      try {
+        this.secret.set({ id: c.id, ...(await this.store.revealCard(c.id)) });
+      } catch (e) {
+        this.pad()?.reject();
+        this.pinError.set(e instanceof Error ? e.message : 'Could not load the card details. Please try again.');
+        return;
+      } finally {
+        this.pinBusy.set(false);
+      }
       this.pinOpen.set(false);
       this.showDetails();
       if (this.pinPurpose() === 'copy') void this.copy(this.number(), 'Card number');
@@ -359,6 +372,7 @@ export default class CardsPage {
   protected hideDetails(): void {
     clearInterval(this.revealTimer);
     this.revealedId.set(null);
+    this.secret.set(null);
     this.flipped.set(false);
   }
 
@@ -455,8 +469,7 @@ export default class CardsPage {
     const c = this.card();
     if (!c) return;
     try {
-      await this.store.updateCard({ ...c, frozen: true, controls: { online: false, international: false, contactless: false, atm: false } });
-      this.blocked.update((b) => ({ ...b, [c.id]: { reason: this.blockReason(), on: new Date().toISOString() } }));
+      await this.store.blockCard(c.id, this.blockReason());
       this.hideDetails();
       this.toast.success(`Card ••${c.last4} blocked`, c.kind === 'virtual' ? 'You can issue a new virtual card right away.' : 'A replacement is on its way. You can also activate it below.');
       void this.store.notify({
@@ -465,8 +478,8 @@ export default class CardsPage {
         body: `Reported as ${this.blockReason().toLowerCase()}. ${c.kind === 'virtual' ? 'Issue a new virtual card any time.' : 'Replacement card dispatched to your address.'}`,
         link: '/app/cards',
       });
-    } catch {
-      this.toast.error('Could not block the card', 'Please try again or call 1800 000 0000.');
+    } catch (e) {
+      this.toast.error('Could not block the card', e instanceof Error && e.message ? e.message : 'Please try again or call 1800 000 0000.');
     }
   }
 
@@ -475,23 +488,7 @@ export default class CardsPage {
     if (!c) return;
     this.replaceBusy.set(true);
     try {
-      let last4 = c.last4;
-      while (last4 === c.last4) last4 = String(1000 + Math.floor(Math.random() * 9000));
-      const cvv = String(100 + Math.floor(Math.random() * 900));
-      const now = new Date();
-      const expiry = `${String(now.getMonth() + 1).padStart(2, '0')}/${String((now.getFullYear() + 5) % 100).padStart(2, '0')}`;
-      await this.store.updateCard({
-        ...c,
-        last4,
-        cvv,
-        expiry,
-        frozen: false,
-        controls: { online: true, international: false, contactless: c.kind !== 'virtual', atm: c.kind === 'debit' },
-      });
-      this.blocked.update((b) => {
-        const { [c.id]: _, ...rest } = b;
-        return rest;
-      });
+      const { last4 } = await this.store.replaceCard(c.id);
       this.toast.success(`New card ••${last4} is active`, 'Your old card number no longer works.');
       void this.store.notify({ kind: 'security', title: `New card ••${last4} activated`, body: `It replaces card ••${c.last4}.`, link: '/app/cards' });
     } catch {
@@ -531,30 +528,8 @@ export default class CardsPage {
     this.payBusy.set(true);
     this.payError.set('');
     try {
-      // Card bills settle through the normal bill rails so balance, history and notifications all update.
-      let biller = this.store.billers().find((b) => b.category === 'credit-card' && b.consumerNumber === c.last4);
-      if (!biller) {
-        const fresh: Biller = {
-          id: 'b-cc-' + c.id,
-          category: 'credit-card',
-          provider: c.name,
-          consumerNumber: c.last4,
-          nickname: `${c.name} ••${c.last4}`,
-          amountDue: c.used,
-          dueDate: c.dueDate ?? new Date().toISOString(),
-          status: 'due',
-          autopay: false,
-        };
-        biller = await this.store.saveBiller(fresh);
-      } else {
-        biller = await this.store.saveBiller({ ...biller, amountDue: c.used, status: 'due', dueDate: c.dueDate ?? biller.dueDate });
-      }
-      const t = await this.store.payBill(biller.id, amount, acc.id);
-      const cur = this.cards().find((x) => x.id === c.id) ?? c;
-      const used = Math.max(0, Math.round((cur.used - amount) * 100) / 100);
-      await this.store.updateCard({ ...cur, used, minDue: Math.max(0, Math.round(((cur.minDue ?? 0) - amount) * 100) / 100) });
-      if (used > 0) await this.store.saveBiller({ ...biller, amountDue: used, status: 'due' });
-      this.payResult.set(t);
+      // Balance, history, the card's outstanding and its Bills entry all update together.
+      this.payResult.set(await this.store.payCard(c.id, amount, acc.id));
     } catch (e) {
       this.payError.set(e instanceof Error ? e.message : 'Payment failed. Please try again.');
     } finally {
@@ -574,16 +549,14 @@ export default class CardsPage {
   protected async redeem(): Promise<void> {
     const c = this.creditCard();
     if (!c || (c.rewardPoints ?? 0) < MIN_REDEEM) return;
-    const value = this.redeemValue();
-    const points = c.rewardPoints ?? 0;
     this.redeemBusy.set(true);
     try {
-      await this.store.updateCard({ ...c, rewardPoints: 0, used: Math.max(0, Math.round((c.used - value) * 100) / 100) });
+      const { value, points } = await this.store.redeemCard(c.id);
       this.redeemOpen.set(false);
       this.toast.success(`${formatINR(value, { decimals: false })} credited`, `${points.toLocaleString('en-IN')} points redeemed against your card bill.`);
       void this.store.notify({ kind: 'credit', title: 'Reward points redeemed', body: `${formatINR(value, { decimals: false })} statement credit on card ••${c.last4}.`, link: '/app/cards' });
-    } catch {
-      this.toast.error('Could not redeem points', 'Please try again.');
+    } catch (e) {
+      this.toast.error('Could not redeem points', e instanceof Error && e.message ? e.message : 'Please try again.');
     } finally {
       this.redeemBusy.set(false);
     }

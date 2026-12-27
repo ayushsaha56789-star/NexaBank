@@ -29,8 +29,8 @@
           <div class="track" [style.--i]="index()">
             @for (x of cards(); track x.id; let i = $index) {
               <div class="slide" [class.current]="i === index()" [attr.aria-hidden]="i !== index()" (click)="i !== index() && select(i)">
-                <nx-bank-card [card]="x" [revealed]="i === index() && revealed()" [flipped]="i === index() && flipped()" [tilt]="i === index()" />
-                @if (blocked()[x.id]) {
+                <nx-bank-card [card]="x" [revealed]="i === index() && revealed()" [secret]="i === index() ? shownSecret() : null" [flipped]="i === index() && flipped()" [tilt]="i === index()" />
+                @if (x.status === 'blocked') {
                   <span class="blocked-tag"><nx-icon name="ban" [size]="14" /> Blocked</span>
                 }
               </div>
@@ -109,7 +109,7 @@
               </div>
               <div>
                 <dt>CVV</dt>
-                <dd class="num">{{ c.cvv }} <button class="icon-btn sm" (click)="copy(c.cvv, 'CVV')" aria-label="Copy CVV" nxTooltip="Copy"><nx-icon name="copy" [size]="15" /></button></dd>
+                <dd class="num">{{ shownSecret()?.cvv }} <button class="icon-btn sm" (click)="copy(shownSecret()?.cvv ?? '', 'CVV')" aria-label="Copy CVV" nxTooltip="Copy"><nx-icon name="copy" [size]="15" /></button></dd>
               </div>
             </dl>
             <p class="fine"><nx-icon name="shield-check" [size]="14" /> Never share your CVV or OTP. NexaBank will never ask for them.</p>
@@ -358,7 +358,7 @@
       <p class="err"><nx-icon name="circle-alert" [size]="14" /> {{ pinError() }}</p>
     }
     @if (pinBusy()) {
-      <p class="busy"><span class="spinner"></span> Blocking card…</p>
+      <p class="busy"><span class="spinner"></span> {{ pinPurpose() === 'block' ? 'Blocking card…' : 'Loading card details…' }}</p>
     }
     <div class="callout brand demo"><nx-icon name="info" [size]="16" /><div><p>Demo MPIN: <b>{{ demoPin }}</b></p></div></div>
   </div>
