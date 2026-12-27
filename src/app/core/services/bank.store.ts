@@ -172,10 +172,12 @@ export class BankStore {
   }
 
   async payBill(billerId: string, amount: number, fromAccountId: string): Promise<Transaction> {
-    const { transaction, account, biller } = await this.api.payBill({ billerId, amount, fromAccountId });
+    const { transaction, account, biller, card } = await this.api.payBill({ billerId, amount, fromAccountId });
     this.patchAccount(account);
     this.prependTxn(transaction);
     this.putBiller(biller);
+    // Http mode: a bill for your own NexaBank credit card also lowers that card's outstanding.
+    if (card) this.putCard(card);
     void this.notify({ kind: 'debit', title: `${biller.provider} bill paid`, body: `₹${amount.toLocaleString('en-IN')} · Ref ${transaction.reference}`, link: '/app/bills' });
     return transaction;
   }
@@ -241,8 +243,9 @@ export class BankStore {
 
   /** Turns all reward points into a statement credit. */
   async redeemCard(cardId: string): Promise<{ value: number; points: number }> {
-    const { card, value, points } = await this.api.redeemCard(cardId);
+    const { card, value, points, biller } = await this.api.redeemCard(cardId);
     this.putCard(card);
+    if (biller) this.putBiller(biller);
     return { value, points };
   }
 

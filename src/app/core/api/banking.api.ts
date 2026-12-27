@@ -57,7 +57,8 @@ export abstract class BankingApi {
   abstract getSnapshot(): Promise<BankSnapshot>;
 
   abstract transfer(req: TransferRequest): Promise<MoneyMovement>;
-  abstract payBill(req: BillPaymentRequest): Promise<MoneyMovement & { biller: Biller }>;
+  /** Http mode: paying the biller for one of your own NexaBank credit cards also returns that card, with less outstanding. */
+  abstract payBill(req: BillPaymentRequest): Promise<MoneyMovement & { biller: Biller; card?: BankCard }>;
   abstract addMoney(accountId: string, amount: number, source: string): Promise<MoneyMovement>;
 
   abstract savePayee(payee: Payee): Promise<Payee>;
@@ -72,7 +73,8 @@ export abstract class BankingApi {
   abstract replaceCard(cardId: string): Promise<BankCard>;
   /** Pay the credit card bill. Needs a PAYMENT MPIN check first (http mode). */
   abstract payCard(cardId: string, amount: number, fromAccountId: string): Promise<MoneyMovement & { card: BankCard; biller?: Biller }>;
-  abstract redeemCard(cardId: string): Promise<{ card: BankCard; value: number; points: number }>;
+  /** Http mode: if the card has a biller, its amount due follows the lower outstanding and comes back too. */
+  abstract redeemCard(cardId: string): Promise<{ card: BankCard; value: number; points: number; biller?: Biller }>;
 
   abstract saveGoal(goal: SavingsGoal): Promise<SavingsGoal>;
   /** Deletes the goal; with `refundTo`, its savings go back to that account first. */

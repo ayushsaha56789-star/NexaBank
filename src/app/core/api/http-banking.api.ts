@@ -61,10 +61,10 @@ export class HttpBankingApi extends BankingApi {
     );
   }
 
-  payBill(req: BillPaymentRequest): Promise<MoneyMovement & { biller: Biller }> {
+  payBill(req: BillPaymentRequest): Promise<MoneyMovement & { biller: Biller; card?: BankCard }> {
     const { billerId, amount, fromAccountId } = req;
     return this.guarded('PAYMENT', `Paying ${formatINR(amount)} for this bill`, (headers) =>
-      this.http.post<MoneyMovement & { biller: Biller }>(`${this.base}/bills/${enc(billerId)}/pay`, { amount, fromAccountId }, { headers }),
+      this.http.post<MoneyMovement & { biller: Biller; card?: BankCard }>(`${this.base}/bills/${enc(billerId)}/pay`, { amount, fromAccountId }, { headers }),
     );
   }
 
@@ -125,8 +125,8 @@ export class HttpBankingApi extends BankingApi {
     );
   }
 
-  redeemCard(cardId: string): Promise<{ card: BankCard; value: number; points: number }> {
-    return this.call(this.http.post<{ card: BankCard; value: number; points: number }>(`${this.base}/cards/${enc(cardId)}/redeem`, {}, { headers: idempotent() }));
+  redeemCard(cardId: string): Promise<{ card: BankCard; value: number; points: number; biller?: Biller }> {
+    return this.call(this.http.post<{ card: BankCard; value: number; points: number; biller?: Biller }>(`${this.base}/cards/${enc(cardId)}/redeem`, {}, { headers: idempotent() }));
   }
 
   // ── Savings ──
