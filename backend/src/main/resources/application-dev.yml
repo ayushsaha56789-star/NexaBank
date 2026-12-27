@@ -1,0 +1,39 @@
+# Local development profile: ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+#
+# The keys below are DEV-ONLY: each decodes to text starting "DEV-ONLY", and the startup check
+# refuses such keys outside the dev and test profiles. Demo mode creates the demo customer
+# (aarav.sharma@example.com / Nexa@2026, OTP 246810, MPIN 1234) and gives every new registration
+# its own copy of the demo data.
+
+spring:
+  datasource:
+    url: ${NEXA_DB_URL:jdbc:mysql://localhost:3306/nexabank?sslMode=PREFERRED&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true}
+
+# 8081 in development so the API never collides with another local app on 8080; the Angular
+# dev proxy (proxy.conf.json) points here. Production uses PORT (8080 by default).
+server:
+  port: ${PORT:8081}
+
+nexa:
+  app-origins: ${NEXA_APP_ORIGINS:http://localhost:4200,http://127.0.0.1:4200,http://localhost:8080}
+  jwt:
+    secret: ${NEXA_JWT_SECRET:REVWLU9OTFktbmV4YWJhbmstand0LXNpZ25pbmcta2V5LTAwMDE=}
+  cookie:
+    # Plain http on localhost; production always uses Secure cookies.
+    secure: false
+  crypto:
+    field-keys: ${NEXA_FIELD_KEYS:v1:REVWLU9OTFktbmV4YWJhbmstZmllbGQta2V5LXYwMDE=}
+    hmac-key: ${NEXA_HMAC_KEY:REVWLU9OTFktbmV4YWJhbmstaG1hYy1rZXktMDAwMDE=}
+    cvv-key: ${NEXA_CVV_KEY:REVWLU9OTFktbmV4YWJhbmstY3Z2LWtleS0wMDAwMDE=}
+  otp:
+    delivery: ${NEXA_OTP_DELIVERY:log}
+    log-codes: true
+  demo:
+    enabled: true
+    password: Nexa@2026
+    otp: "246810"
+    mpin: "1234"
+
+logging:
+  level:
+    com.nexabank: DEBUG

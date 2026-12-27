@@ -1,0 +1,42 @@
+# Integration-test profile (src/test/java/com/nexabank/it). The datasource comes from
+# IntegrationTestBase, which creates a throwaway MySQL database for each test run.
+#
+# The keys below are TEST-ONLY: each decodes to text starting "TEST-ONLY", which the startup check
+# refuses under the prod profile. Demo mode is on so every sign-in and registration returns its
+# code as devOtp and every new customer gets the demo dataset (accounts, payees, cards).
+
+nexa:
+  app-origins: http://localhost:4200
+  jwt:
+    secret: VEVTVC1PTkxZLW5leGFiYW5rLWp3dC1rZXktMDAwMDE=
+  cookie:
+    secure: false
+  crypto:
+    field-keys: v1:VEVTVC1PTkxZLW5leGFiYW5rLWZpZWxkLWtleS12MDE=
+    hmac-key: VEVTVC1PTkxZLW5leGFiYW5rLWhtYWMta2V5LTAwMDE=
+    cvv-key: VEVTVC1PTkxZLW5leGFiYW5rLWN2di1rZXktMDAwMDE=
+  otp:
+    delivery: log
+    log-codes: false
+  # Every test client is 127.0.0.1, so the per-IP limits would trip across test classes. The
+  # per-user and per-email limits stay close to production; each test uses its own customers.
+  rate-limit:
+    auth-per-ip: 100000
+    register-per-ip: 100000
+    login-per-email: 10
+    api-per-user: 300
+    mpin-per-user: 60
+    anonymous-per-ip: 100000
+  demo:
+    enabled: true
+    password: Nexa@2026
+    otp: "246810"
+    mpin: "1234"
+  admin-bootstrap:
+    email: it.admin@example.com
+    password: Granite#Vault2027!
+
+logging:
+  level:
+    root: WARN
+    com.nexabank: INFO

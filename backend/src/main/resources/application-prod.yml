@@ -1,0 +1,13 @@
+# Production profile. Every secret comes from the environment; startup fails if one is missing,
+# too short, or a DEV-ONLY/TEST-ONLY key, if cookies are not Secure, if NEXA_APP_ORIGINS is empty,
+# or if demo mode or OTP logging is on (see com.nexabank.config.StartupSecurityCheck).
+
+server:
+  forward-headers-strategy: ${NEXA_FORWARD_HEADERS:native}
+  shutdown: graceful
+
+nexa:
+  cookie:
+    secure: true
+  otp:
+    log-codes: false

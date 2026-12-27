@@ -1,0 +1,21 @@
+# Build output
+/target/
+
+# Local configuration and secrets: never commit keys, passwords or a filled-in .env
+.env
+.env.*
+*.local.yml
+application-local.yml
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+.factorypath
+
+# Logs and heap dumps
+*.log
+*.hprof
