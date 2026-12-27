@@ -137,12 +137,12 @@
   <div class="cover-stats">
     <div class="cover-stat"><div class="k">Phases</div><div class="v">12</div></div>
     <div class="cover-stat"><div class="k">Completed</div><div class="v">12</div></div>
-    <div class="cover-stat"><div class="k">Server tests</div><div class="v">248</div></div>
+    <div class="cover-stat"><div class="k">Server tests</div><div class="v">263</div></div>
     <div class="cover-stat"><div class="k">Screens</div><div class="v">15</div></div>
   </div>
   <div class="cover-progress">
     <div class="bar"><span style="width: 100%"></span></div>
-    <div class="cover-meta"><span>Overall progress · 12 of 12 phases complete (100%)</span><span>Version 1.8 · 27 December 2026</span></div>
+    <div class="cover-meta"><span>Overall progress · 12 of 12 phases complete (100%)</span><span>Version 1.9 · 27 December 2026</span></div>
   </div>
 </section>
 
@@ -246,7 +246,7 @@
    └─ features/           <span class="c">one lazy-loaded folder per page</span>
 backend/                  <span class="c">Spring Boot 4.2 · Java 21 · com.nexabank</span>
 ├─ src/main/java/…        <span class="c">auth, transfers, cards, bills, goals, admin, audit…</span>
-├─ src/main/resources/    <span class="c">config + Flyway migrations V1 (schema) and V2 (hardening)</span>
+├─ src/main/resources/    <span class="c">config + Flyway migrations V1 (schema), V2–V5 (hardening)</span>
 ├─ src/test/java/…        <span class="c">unit tests + integration tests against real MySQL</span>
 └─ API.md, README.md      <span class="c">the HTTP contract; running and the security model</span></pre>
 
@@ -594,10 +594,10 @@ backend/                  <span class="c">Spring Boot 4.2 · Java 21 · com.nexa
         <li class="ok">Sign-in through <code>/api/v1/auth/*</code>: password, then a one-time code; token in memory, refresh cookie</li>
         <li class="ok">MPIN checked on the server, with a single-use token before payments and sensitive card actions</li>
         <li class="ok">Spring Boot 4.2 on Java 21: 50 routes in 17 modules (section 07)</li>
-        <li class="ok">MySQL schema with Flyway: V1 (18 tables), V2 (security hardening); money in <code>DECIMAL(15,2)</code></li>
+        <li class="ok">MySQL schema with Flyway: V1 (18 tables), V2–V5 (hardening, payee numbers encrypted); money in <code>DECIMAL(15,2)</code></li>
         <li class="ok">Every money move in one transaction with row locks, a ledger entry and a retry-safe key</li>
         <li class="ok">Limits on money out, staff roles, and an audit log the app cannot edit</li>
-        <li class="ok">248 server tests; the app tested against the real server end to end</li>
+        <li class="ok">263 server tests; the app tested against the real server end to end</li>
       </ul>
       <div class="side"><div class="box done-when"><b>Done when</b>The app runs against the real API with all features working. ✓</div></div>
     </div></div>
@@ -661,11 +661,11 @@ backend/                  <span class="c">Spring Boot 4.2 · Java 21 · com.nexa
   </table>
   <h4>MySQL tables (Flyway V1)</h4>
   <p><code>users</code> · <code>user_roles</code> · <code>customer_profiles</code> · <code>sessions</code> · <code>refresh_tokens</code> · <code>otp_challenges</code> · <code>step_up_tokens</code> · <code>accounts</code> · <code>transactions</code> · <code>payees</code> · <code>upi_contacts</code> · <code>cards</code> · <code>billers</code> · <code>savings_goals</code> · <code>notifications</code> · <code>budgets</code> · <code>idempotency_keys</code> · <code>audit_log</code></p>
-  <p style="font-size:8.6pt;color:var(--ink-2)">Payments, revealing or blocking a card and loosening its controls need the MPIN first. Every call that moves money carries an <code>Idempotency-Key</code>.</p>
+  <p style="font-size:8.6pt;color:var(--ink-2)">Payments, revealing or blocking a card and loosening its controls need the MPIN first. Every call that moves money carries an <code>Idempotency-Key</code>. Card numbers, PAN and payee account numbers are encrypted at rest (AES-256-GCM).</p>
 
   <div class="callout"><b>Assumptions:</b> All people, account numbers, IFSC codes and references are fictional; merchant names appear only to make the data realistic. A newly registered user sees the demo dataset under their own name, so every screen has data. Hindi covers navigation, the dashboard and common actions; longer content stays in English for now.</div>
 
-  <div class="foot"><span>NexaBank · Project Plan &amp; Phase Breakdown</span><span>v1.8 · 27 Dec 2026</span></div>
+  <div class="foot"><span>NexaBank · Project Plan &amp; Phase Breakdown</span><span>v1.9 · 27 Dec 2026</span></div>
 </section>
 
 </body>
